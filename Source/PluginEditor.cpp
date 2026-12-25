@@ -5,8 +5,13 @@ const juce::Colour black {0xff0a0a0c}, panel {0xff151519}, red {0xffff1f2d},
                    darkRed {0xff6e0b12}, silver {0xffd4d7dc};
 }
 
-MainView::MainView(RitmosProcessor& p) : proc(p)
+MainView::MainView(RitmosProcessor& p) : proc(p), roll(p)
 {
+    addAndMakeVisible(roll);
+    roll.setBounds(20, 180, 1160, 412);
+    addAndMakeVisible(openRoll);
+    openRoll.setBounds(320, 630, 300, 40);
+    openRoll.onClick = [this] { roll.setVisible(! roll.isVisible()); };
     for (int i = 0; i < (int) ritmos::genres.size(); ++i)
     {
         auto* b = genreButtons.add(new juce::TextButton(tx(ritmos::genres[(size_t) i].name)));
@@ -89,7 +94,7 @@ void MainView::paint(juce::Graphics& g)
     box({20, 480, 383, 70}, "BAJO", "Fase 3");
     box({408, 480, 383, 70}, "ACORDES", "Fase 3");
     box({796, 480, 384, 70}, "RITMOS", "Fase 4");
-    box({20, 560, 900, 170}, "PIANO ROLL", "Fase 2");
+    box({20, 560, 900, 170}, "", "");
 }
 
 RitmosEditor::RitmosEditor(RitmosProcessor& p) : AudioProcessorEditor(p), view(p)

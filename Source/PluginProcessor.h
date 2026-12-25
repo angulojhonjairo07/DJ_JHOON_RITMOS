@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include "core/Music.h"
+#include "core/Notes.h"
 
 inline juce::String tx(const char* s) { return juce::String::fromUTF8(s); }
 
@@ -8,7 +9,7 @@ class RitmosProcessor : public juce::AudioProcessor
 {
 public:
     RitmosProcessor();
-    void prepareToPlay(double, int) override {}
+    void prepareToPlay(double sr, int) override { rate = sr; }
     void releaseResources() override {}
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     juce::AudioProcessorEditor* createEditor() override;
@@ -27,6 +28,19 @@ public:
 
     juce::AudioProcessorValueTreeState params;
     std::atomic<double> hostBpm { 0.0 }; // 0 = sin tempo del host
+    // La UI es la única que modifica notes, siempre con lock.
+    ritmos::Notes notes;
+    ritmos::History history;
+    juce::SpinLock lock;
+    std::atomic<bool> playing { false }, preview { true };
+    std::atomic<double> playhead { 0.0 };
+    static constexpr double total = 16.0; // 4 compases de 4/4
 private:
+    struct Active { int ch = 0, pitch = 0; double left = 0; };
+    struct Voice { int ch = 0, pitch = -1; float phase = 0, amp = 0; bool held = false; };
+    std::array<Active, 64> active {};
+    std::array<Voice, 32> voices {};
+    juce::Random noise;
+    double rate = 44100.0, internalPos = 0.0, expected = -1.0;
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 };
