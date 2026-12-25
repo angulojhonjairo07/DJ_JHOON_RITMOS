@@ -7,14 +7,15 @@ public:
     explicit GeneratorPanel(RitmosProcessor& p) : proc(p)
     {
         const std::vector<const char*> roles {"Lead","Pad","Bell","Pluck","Piano","Guitarra","Marimba","Strings","Brass"};
-        for (int t = 0; t < 8; ++t)
+        for (int row = 0; row < 6; ++row)
         {
-            const int y = 46 + t * 40, b = t * 6;
-            if (t < 5) combo(b, roles, 200, y, 120);
-            combo(b + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 326, y, 82);
-            combo(b + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 414, y, 100);
-            toggle(b + 3, "Bloq", 520, y); toggle(b + 4, "Mute", 588, y); toggle(b + 5, "Solo", 656, y);
-            button("Generar", 108, y, 86, [this, t] { run({ t }); });
+            const int t = tracks[row], y = rowY(row), k = t * 6;
+            button("Generar idea", 96, y + 13, 102, [this, t] { run({ t }); });
+            if (t == ritmos::drumTrack) { toggle(60, "Bloq", 492, y + 13); toggle(62, "Mute", 560, y + 13); continue; }
+            if (t < 2) combo(k, roles, 492, y, 86);
+            combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 580, y, 68);
+            combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 650, y, 76);
+            toggle(k + 3, "Bloq", 492, y + 28); toggle(k + 4, "Mute", 570, y + 28); toggle(k + 5, "Solo", 648, y + 28);
         }
         combo(48, {"Tríada","Sus4","Séptima","Novena"}, 870, 46, 270, "Armonía");
         combo(49, {"Baja","Media","Alta"}, 870, 80, 270, "Variación / síncopa");
@@ -32,7 +33,7 @@ public:
         progression.setBounds(870, 386, 270, 24);
         progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
         addAndMakeVisible(progression);
-        button("GENERAR IDEAS", 8, 6, 250, [this] { run({ 0,1,2,3,4,5,6,7,8 }); });
+        button("GENERAR IDEAS", 8, 6, 250, [this] { run({ 0,1,5,6,7,8 }); });
         button("Play/Stop", 266, 6, 110, [this] { proc.playing = ! proc.playing.load(); });
         timerCallback();
         startTimerHz(4);
@@ -42,13 +43,59 @@ public:
     {
         g.fillAll(juce::Colour(0xff151519));
         g.setColour(juce::Colour(0xffd4d7dc));
-        const char* names[] {"Melodía 1","Melodía 2","Melodía 3","Melodía 4","Melodía 5","Arpegio","Bajo","Acordes"};
-        for (int t = 0; t < 8; ++t) g.drawText(tx(names[t]), 10, 46 + t * 40, 95, 28, juce::Justification::centredLeft);
+        const char* names[] {"Melodía 1","Melodía 2","Arpegio","Bajo","Acordes","Percusión"};
+        for (int row = 0; row < 6; ++row)
+        {
+            g.setColour(juce::Colour(0xffd4d7dc));
+            g.drawText(tx(names[row]), 6, rowY(row), 88, 54, juce::Justification::centredLeft);
+            paintPreview(g, row);
+        }
+        g.setColour(juce::Colour(0xffd4d7dc));
         for (auto& l : labels) g.drawText(tx(l.second), 730, l.first, 135, 26, juce::Justification::centredLeft);
-        g.drawText(tx("Percusión: usa el secuenciador de ritmos"), 10, 375, 300, 24, juce::Justification::centredLeft);
+    }
+
+    std::function<void(int)> onOpen;
+
+    void mouseUp(const juce::MouseEvent& e) override
+    {
+        for (int row = 0; row < 6; ++row)
+            if (preview(row).contains(e.getPosition()) && onOpen) onOpen(tracks[row]);
+    }
+    void mouseMove(const juce::MouseEvent& e) override
+    {
+        bool over = false;
+        for (int row = 0; row < 6; ++row) over = over || preview(row).contains(e.getPosition());
+        setMouseCursor(over ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
     }
 
 private:
+    static constexpr int tracks[6] {0,1,5,6,7,8};
+    static int rowY(int row) { return 40 + row * 61; }
+    static juce::Rectangle<int> preview(int row) { return { 204, rowY(row), 280, 56 }; }
+    // Miniatura de la pista: 4 compases, altura ajustada a sus notas.
+    void paintPreview(juce::Graphics& g, int row)
+    {
+        const auto r = preview(row);
+        g.setColour(juce::Colour(0xff0a0a0c)); g.fillRect(r);
+        g.setColour(juce::Colour(0xff6e0b12)); g.drawRect(r);
+        for (int bar = 1; bar < 4; ++bar) g.drawVerticalLine(r.getX() + bar * r.getWidth() / 4, (float) r.getY(), (float) r.getBottom());
+        int lo = 127, hi = 0;
+        for (auto& n : proc.notes)
+            if (n.track == tracks[row]) { lo = juce::jmin(lo, n.pitch); hi = juce::jmax(hi, n.pitch); }
+        if (hi < lo)
+        {
+            g.setColour(juce::Colours::grey);
+            g.drawText(tx("Vacía · clic para editar"), r, juce::Justification::centred);
+            return;
+        }
+        g.setColour(juce::Colour(0xffff1f2d));
+        const float unit = (float) r.getWidth() / 16.0f, high = (float) (r.getHeight() - 8);
+        for (auto& n : proc.notes)
+            if (n.track == tracks[row])
+                g.fillRect((float) r.getX() + (float) n.start * unit,
+                           (float) r.getY() + 2 + high * (float) (hi - n.pitch) / (float) juce::jmax(1, hi - lo),
+                           juce::jmax(2.0f, (float) n.len * unit - 1), 4.0f);
+    }
     void combo(int id, const std::vector<const char*>& items, int x, int y, int w, const char* label = nullptr)
     {
         auto* c = combos.add(new juce::ComboBox());
@@ -81,11 +128,13 @@ private:
             c->setSelectedId(proc.cfg[(size_t) c->getComponentID().getIntValue()].load() + 1, juce::dontSendNotification);
         for (auto* b : toggles)
             b->setToggleState(proc.cfg[(size_t) b->getComponentID().getIntValue()] != 0, juce::dontSendNotification);
+        repaint();
         if (! progression.hasKeyboardFocus(true)) progression.setText(proc.progressionText, false);
     }
-    void run(std::initializer_list<int> tracks)
+    void run(std::initializer_list<int> list)
     {
-        for (int t : tracks) proc.generate(t);
+        for (int t : list) proc.generate(t);
+        repaint();
     }
 
     RitmosProcessor& proc;

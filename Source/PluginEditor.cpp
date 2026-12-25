@@ -13,6 +13,13 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
     openDrums.setBounds(320, 685, 300, 40);
     openDrums.onClick = [this] { drums.setVisible(! drums.isVisible()); roll.setVisible(false); generators.setVisible(! drums.isVisible()); };
     addAndMakeVisible(generators);
+    generators.onOpen = [this](int t)
+    {
+        generators.setVisible(false);
+        drums.setVisible(false);
+        roll.setVisible(true);
+        roll.showTrack(t);
+    };
     generators.setBounds(20, 180, 1160, 412);
     addAndMakeVisible(roll);
     roll.setBounds(20, 180, 1160, 412);

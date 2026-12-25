@@ -178,6 +178,8 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     {
         auto f = juce::StringArray::fromTokens(item, " ", "");
         if (f.size() < 5) continue;
+        const int id = f[4].getIntValue();
+        if (id >= 2 && id <= 4) continue;
         ritmos::Note n { f[0].getDoubleValue(), f[1].getDoubleValue(), f[2].getIntValue(),
                          f[3].getIntValue(), juce::jlimit(0, 8, f[4].getIntValue()) };
         ritmos::clampNote(n, total);
@@ -191,6 +193,7 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     if (values.size() >= 60)
         for (int i = 0; i < juce::jmin(63, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
     progressionText = state["progression"].toString();
+    for (int i = 2 * 6; i < 5 * 6; ++i) if (i % 6 >= 3) cfg[(size_t) i] = 0;
     const juce::SpinLock::ScopedLockType sl(lock);
     notes = loaded;
     history = {};

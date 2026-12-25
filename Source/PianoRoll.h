@@ -8,7 +8,7 @@ public:
     {
         const char* names[] { "Melodía 1","Melodía 2","Melodía 3","Melodía 4","Melodía 5",
                               "Arpegio","Bajo","Acordes","Percusión" };
-        for (int i = 0; i < 9; ++i) track.addItem(tx(names[i]), i + 1);
+        for (int i = 0; i < 9; ++i) if (i < 2 || i > 4) track.addItem(tx(names[i]), i + 1);
         track.setSelectedId(1);
         track.onChange = [this] { for (auto& n : proc.notes) n.sel = false; repaint(); };
         const char* grids[] { "1/4","1/8","1/16","1/32" };
@@ -29,6 +29,22 @@ public:
         add("Oct +", [this] { change([](ritmos::Note& n) { n.pitch += 12; }); });
         setWantsKeyboardFocus(true);
         startTimerHz(30);
+    }
+
+    // Abre una pista y centra la vista en sus notas.
+    void showTrack(int t)
+    {
+        track.setSelectedId(t + 1, juce::dontSendNotification);
+        int lo = 127, hi = 0;
+        for (auto& n : proc.notes)
+        {
+            n.sel = false;
+            if (n.track == t) { lo = juce::jmin(lo, n.pitch); hi = juce::jmax(hi, n.pitch); }
+        }
+        const int rows = (int) (rollH / rowH);
+        if (hi >= lo) topPitch = juce::jlimit(rows - 1, 127, (lo + hi) / 2 + rows / 2);
+        scrollX = 0;
+        repaint();
     }
 
     void resized() override
