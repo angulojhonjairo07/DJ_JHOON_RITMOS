@@ -1,0 +1,35 @@
+#pragma once
+#include "PluginProcessor.h"
+
+// Lienzo de diseño fijo (1200x750); el editor lo escala.
+class MainView : public juce::Component, private juce::Timer
+{
+public:
+    explicit MainView(RitmosProcessor&);
+    void paint(juce::Graphics&) override;
+private:
+    void timerCallback() override;
+    void showGenre(int);
+    RitmosProcessor& proc;
+    juce::OwnedArray<juce::TextButton> genreButtons;
+    juce::ComboBox key, scale;
+    juce::Slider bpm { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
+    juce::ToggleButton sync { "TEMPO SYNC" };
+    juce::Label hostInfo;
+    using APVTS = juce::AudioProcessorValueTreeState;
+    std::unique_ptr<APVTS::ComboBoxAttachment> keyA, scaleA;
+    std::unique_ptr<APVTS::SliderAttachment> bpmA;
+    std::unique_ptr<APVTS::ButtonAttachment> syncA;
+    std::unique_ptr<juce::ParameterAttachment> genreA;
+};
+
+class RitmosEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit RitmosEditor(RitmosProcessor&);
+    ~RitmosEditor() override { setLookAndFeel(nullptr); }
+    void resized() override;
+private:
+    juce::LookAndFeel_V4 look;
+    MainView view;
+};
