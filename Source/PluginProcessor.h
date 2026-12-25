@@ -2,6 +2,7 @@
 #include <JuceHeader.h>
 #include "core/Music.h"
 #include "core/Notes.h"
+#include "core/Generators.h"
 
 inline juce::String tx(const char* s) { return juce::String::fromUTF8(s); }
 
@@ -34,6 +35,11 @@ public:
     juce::SpinLock lock;
     std::atomic<bool> playing { false }, preview { true };
     std::atomic<double> playhead { 0.0 };
+    // 8 pistas x {sonido, octava, velocity, bloqueo, mute, solo} + 12 ajustes.
+    std::array<std::atomic<int>, 60> cfg;
+    juce::String progressionText; // solo hilo de mensajes
+    void defaults();
+    void generate(int track);
     static constexpr double total = 16.0; // 4 compases de 4/4
 private:
     struct Active { int ch = 0, pitch = 0; double left = 0; };

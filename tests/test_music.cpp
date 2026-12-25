@@ -27,3 +27,30 @@ static const bool notesTested = [] {
     History::step(h.redo, h.undo, v); if (v.size() != 1) std::abort();
     return true;
 }();
+
+#include "../Source/core/Generators.h"
+static const bool generatorsTested = [] {
+    using namespace ritmos;
+    for (int g = 0; g < 9; ++g)
+        for (int sc = 0; sc < 7; ++sc)
+            for (unsigned seed = 1; seed < 20; ++seed)
+            {
+                GenSet s; s.genre = g; s.scale = sc; s.root = (int) seed % 12; s.arpRate = (int) seed % 4;
+                s.complexity = (int) seed % 4; s.role = (int) seed % 9; s.arpMode = (int) seed % 4;
+                for (auto f : { makeChords, makeBass, makeMelody, makeArp })
+                {
+                    const auto v = f(s, seed, 0);
+                    if (v.empty()) { std::printf("vacio %d %d\n", g, sc); std::abort(); }
+                    for (auto& n : v)
+                    {
+                        if (n.start < 0 || n.start + n.len > 16.001) std::abort();
+                        const auto& h = harmony(s);
+                        bool in = false;
+                        for (int i = 0; i < h.size; ++i) in = in || (s.root + h.steps[(std::size_t) i]) % 12 == n.pitch % 12;
+                        if (! in) { std::printf("fuera de escala g=%d s=%d\n", g, sc); std::abort(); }
+                    }
+                }
+            }
+    std::puts("OK: generadores");
+    return true;
+}();

@@ -3,7 +3,43 @@
 
 RitmosProcessor::RitmosProcessor()
     : AudioProcessor(BusesProperties().withOutput("Salida", juce::AudioChannelSet::stereo(), true)),
-      params(*this, nullptr, "RITMOS", layout()) {}
+      params(*this, nullptr, "RITMOS", layout()) { defaults(); }
+
+void RitmosProcessor::defaults()
+{
+    const int roles[] {0,3,1,2,4};
+    for (auto& v : cfg) v = 0;
+    for (int t = 0; t < 8; ++t) { cfg[(size_t) t * 6] = t < 5 ? roles[t] : 0; cfg[(size_t) t * 6 + 1] = 2; cfg[(size_t) t * 6 + 2] = 2; }
+    const int g[] {0,1,0,3,1,0,2,0,0,2,3,3};
+    for (int i = 0; i < 12; ++i) cfg[(size_t) (48 + i)] = g[i];
+    progressionText.clear();
+}
+
+void RitmosProcessor::generate(int t)
+{
+    auto at = [this](int i) { return cfg[(size_t) i].load(); };
+    if (at(t * 6 + 3) != 0) return; // pista bloqueada
+    ritmos::GenSet s;
+    s.genre = (int) *params.getRawParameterValue("genre");
+    s.root = (int) *params.getRawParameterValue("key");
+    s.scale = (int) *params.getRawParameterValue("scale");
+    s.role = at(t * 6); s.octave = at(t * 6 + 1) - 2;
+    s.complexity = at(48); s.variation = at(49); s.inversion = at(50); s.chords = at(51) + 1;
+    s.restrictScale = at(52) != 0; s.arpMode = at(53); s.arpRate = at(54); s.arpOct = at(55) + 1;
+    s.swing = at(56); s.gate = at(57); s.prob = at(58); s.steps = (at(59) + 1) * 4;
+    for (auto& d : juce::StringArray::fromTokens(progressionText, " ,-", ""))
+        if (d.getIntValue() >= 1 && d.getIntValue() <= 7 && s.progression.size() < 16)
+            s.progression.push_back(d.getIntValue() - 1);
+    const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
+    const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
+    auto fresh = make(s, seed, t);
+    const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
+    for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * gain[at(t * 6 + 2)]));
+    history.push(notes);
+    const juce::SpinLock::ScopedLockType sl(lock);
+    notes.erase(std::remove_if(notes.begin(), notes.end(), [t](const ritmos::Note& n) { return n.track == t; }), notes.end());
+    notes.insert(notes.end(), fresh.begin(), fresh.end());
+}
 
 juce::AudioProcessorValueTreeState::ParameterLayout RitmosProcessor::layout()
 {
@@ -62,8 +98,12 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     {
         const juce::SpinLock::ScopedLockType sl(lock);
         const double from = std::fmod(std::max(start, 0.0), total);
+        bool anySolo = false;
+        for (int t = 0; t < 8; ++t) anySolo = anySolo || cfg[(size_t) t * 6 + 5] != 0;
         for (auto& n : notes)
         {
+            const bool solo = n.track < 8 && cfg[(size_t) n.track * 6 + 5] != 0;
+            if ((anySolo && ! solo) || (n.track < 8 && cfg[(size_t) n.track * 6 + 4] != 0)) continue;
             double d = n.start - from;
             if (d < 0) d += total;
             if (d >= span) continue;
@@ -115,6 +155,10 @@ void RitmosProcessor::getStateInformation(juce::MemoryBlock& data)
             text << n.start << ' ' << n.len << ' ' << n.pitch << ' ' << n.vel << ' ' << n.track << ';';
     }
     state.setProperty("notes", text, nullptr);
+    juce::String settings;
+    for (auto& v : cfg) settings << v.load() << ' ';
+    state.setProperty("cfg", settings, nullptr);
+    state.setProperty("progression", progressionText, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, data);
 }
 
@@ -134,6 +178,12 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
         loaded.push_back(n);
     }
     params.replaceState(state);
+    defaults();
+    auto values = juce::StringArray::fromTokens(state["cfg"].toString(), " ", "");
+    values.removeEmptyStrings();
+    if (values.size() == 60)
+        for (int i = 0; i < 60; ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
+    progressionText = state["progression"].toString();
     const juce::SpinLock::ScopedLockType sl(lock);
     notes = loaded;
     history = {};

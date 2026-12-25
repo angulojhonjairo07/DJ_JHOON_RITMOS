@@ -1,5 +1,6 @@
 #pragma once
 #include "PianoRoll.h"
+#include "GeneratorPanel.h"
 
 // Lienzo de diseño fijo (1200x750); el editor lo escala.
 class MainView : public juce::Component, private juce::Timer
@@ -17,7 +18,8 @@ private:
     juce::ToggleButton sync { "TEMPO SYNC" };
     juce::Label hostInfo;
     PianoRoll roll;
-    juce::TextButton openRoll { "ABRIR / CERRAR PIANO ROLL" };
+    GeneratorPanel generators;
+    juce::TextButton openRoll { "GENERADORES / PIANO ROLL" };
     using APVTS = juce::AudioProcessorValueTreeState;
     std::unique_ptr<APVTS::ComboBoxAttachment> keyA, scaleA;
     std::unique_ptr<APVTS::SliderAttachment> bpmA;
