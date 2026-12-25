@@ -5,8 +5,13 @@ const juce::Colour black {0xff0a0a0c}, panel {0xff151519}, red {0xffff1f2d},
                    darkRed {0xff6e0b12}, silver {0xffd4d7dc};
 }
 
-MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p)
+MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p)
 {
+    addChildComponent(drums);
+    drums.setBounds(20, 180, 1160, 412);
+    addAndMakeVisible(openDrums);
+    openDrums.setBounds(320, 685, 300, 40);
+    openDrums.onClick = [this] { drums.setVisible(! drums.isVisible()); roll.setVisible(false); generators.setVisible(! drums.isVisible()); };
     addAndMakeVisible(generators);
     generators.setBounds(20, 180, 1160, 412);
     addAndMakeVisible(roll);
@@ -14,16 +19,15 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p)
     roll.setVisible(false);
     addAndMakeVisible(openRoll);
     openRoll.setBounds(320, 630, 300, 40);
-    openRoll.onClick = [this] { roll.setVisible(! roll.isVisible()); generators.setVisible(! roll.isVisible()); };
+    openRoll.onClick = [this] { drums.setVisible(false); roll.setVisible(! roll.isVisible()); generators.setVisible(! roll.isVisible()); };
     for (int i = 0; i < (int) ritmos::genres.size(); ++i)
     {
-        auto* b = genreButtons.add(new juce::TextButton(tx(ritmos::genres[(size_t) i].name)));
+        auto* b = genreButtons.add(new juce::TextButton(tx(ritmos::genres[(size_t) i].name) + "\n" + juce::String(ritmos::genres[(size_t) i].bpm) + " BPM"));
         b->setBounds(20 + i * 130, 125, 122, 46);
         b->onClick = [this, i]
         {
             genreA->setValueAsCompleteGesture((float) i);
-            if (! sync.getToggleState())
-                bpm.setValue(ritmos::genres[(size_t) i].bpm);
+            bpm.setValue(ritmos::genres[(size_t) i].bpm);
         };
         addAndMakeVisible(b);
     }

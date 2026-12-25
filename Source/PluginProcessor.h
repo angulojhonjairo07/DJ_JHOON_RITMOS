@@ -2,7 +2,7 @@
 #include <JuceHeader.h>
 #include "core/Music.h"
 #include "core/Notes.h"
-#include "core/Generators.h"
+#include "core/Drums.h"
 
 inline juce::String tx(const char* s) { return juce::String::fromUTF8(s); }
 
@@ -36,7 +36,7 @@ public:
     std::atomic<bool> playing { false }, preview { true };
     std::atomic<double> playhead { 0.0 };
     // 8 pistas x {sonido, octava, velocity, bloqueo, mute, solo} + 12 ajustes.
-    std::array<std::atomic<int>, 60> cfg;
+    std::array<std::atomic<int>, 63> cfg;
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
     void generate(int track);

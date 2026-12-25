@@ -54,3 +54,21 @@ static const bool generatorsTested = [] {
     std::puts("OK: generadores");
     return true;
 }();
+
+#include "../Source/core/Drums.h"
+static const bool drumsTested = [] {
+    using namespace ritmos;
+    for (int g = 0; g < 9; ++g)
+    {
+        GenSet s; s.genre = g;
+        if (makeDrums(s, 1).empty()) std::abort();
+        for (int d = 0; d < drumCount; ++d)
+        {
+            const auto n = std::strlen(drumPatterns[g][d]);
+            if (n != 0 && n != 16 && n != 32) { std::printf("patron %d %d\n", g, d); std::abort(); }
+            if (makeDrums(s, 2, d).empty()) std::abort();
+        }
+    }
+    std::puts("OK: percusion");
+    return true;
+}();

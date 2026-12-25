@@ -32,7 +32,7 @@ public:
         progression.setBounds(870, 386, 270, 24);
         progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
         addAndMakeVisible(progression);
-        button("GENERAR IDEAS", 8, 6, 250, [this] { run({ 0,1,2,3,4,5,6,7 }); });
+        button("GENERAR IDEAS", 8, 6, 250, [this] { run({ 0,1,2,3,4,5,6,7,8 }); });
         button("Play/Stop", 266, 6, 110, [this] { proc.playing = ! proc.playing.load(); });
         timerCallback();
         startTimerHz(4);
@@ -45,7 +45,7 @@ public:
         const char* names[] {"Melodía 1","Melodía 2","Melodía 3","Melodía 4","Melodía 5","Arpegio","Bajo","Acordes"};
         for (int t = 0; t < 8; ++t) g.drawText(tx(names[t]), 10, 46 + t * 40, 95, 28, juce::Justification::centredLeft);
         for (auto& l : labels) g.drawText(tx(l.second), 730, l.first, 135, 26, juce::Justification::centredLeft);
-        g.drawText(tx("Percusión: Fase 4"), 10, 375, 300, 24, juce::Justification::centredLeft);
+        g.drawText(tx("Percusión: usa el secuenciador de ritmos"), 10, 375, 300, 24, juce::Justification::centredLeft);
     }
 
 private:

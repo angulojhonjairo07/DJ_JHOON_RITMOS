@@ -9,8 +9,8 @@ struct Genre { const char* name; int bpm; double swing; };
 
 inline constexpr std::array<Genre, 9> genres {{
     {"TRAP",140,0.00}, {"DETROIT",100,0.12}, {"AFROBEAT",105,0.10},
-    {"REGGAETÓN",94,0.00}, {"DANCEHALL",100,0.05}, {"SALSA",95,0.00},
-    {"SALSA BRAVA",105,0.00}, {"SALSA ROMÁNTICA",88,0.00}, {"SALSA CHOKE",105,0.03} }};
+    {"REGGAETÓN",94,0.00}, {"DANCEHALL",100,0.05}, {"SALSA",180,0.00},
+    {"SALSA BRAVA",195,0.00}, {"SALSA ROMÁNTICA",170,0.00}, {"SALSA CHOKE",105,0.03} }};
 
 struct Scale { const char* name; std::array<int,7> steps; int size; };
 

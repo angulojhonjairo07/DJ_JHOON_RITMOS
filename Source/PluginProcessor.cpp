@@ -18,7 +18,7 @@ void RitmosProcessor::defaults()
 void RitmosProcessor::generate(int t)
 {
     auto at = [this](int i) { return cfg[(size_t) i].load(); };
-    if (at(t * 6 + 3) != 0) return; // pista bloqueada
+    if (at(t == ritmos::drumTrack ? 60 : t * 6 + 3) != 0) return; // pista bloqueada
     ritmos::GenSet s;
     s.genre = (int) *params.getRawParameterValue("genre");
     s.root = (int) *params.getRawParameterValue("key");
@@ -32,9 +32,10 @@ void RitmosProcessor::generate(int t)
             s.progression.push_back(d.getIntValue() - 1);
     const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
     const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
-    auto fresh = make(s, seed, t);
+    auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed) : make(s, seed, t);
     const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
-    for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * gain[at(t * 6 + 2)]));
+    for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * (t == ritmos::drumTrack ? 1.0f : gain[at(t * 6 + 2)])));
+    if (t == ritmos::drumTrack) cfg[61] = (s.genre >= 5 && s.genre <= 7) ? 1 : 0; // clave = 32 pasos
     history.push(notes);
     const juce::SpinLock::ScopedLockType sl(lock);
     notes.erase(std::remove_if(notes.begin(), notes.end(), [t](const ritmos::Note& n) { return n.track == t; }), notes.end());
@@ -104,9 +105,11 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
         {
             const bool solo = n.track < 8 && cfg[(size_t) n.track * 6 + 5] != 0;
             if ((anySolo && ! solo) || (n.track < 8 && cfg[(size_t) n.track * 6 + 4] != 0)) continue;
+            if (n.track == 8 && cfg[62] != 0) continue;
             double d = n.start - from;
             if (d < 0) d += total;
             if (d >= span) continue;
+            if (n.prob < 100 && noise.nextInt(100) >= n.prob) continue;
             const int at = juce::jlimit(0, size - 1, (int) (d / perSample));
             const int ch = n.track == 8 ? 10 : n.track + 1;
             for (auto& a : active) if (a.ch == ch && a.pitch == n.pitch) off(a, at);
@@ -132,11 +135,14 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     for (auto& v : voices)
     {
         if (v.amp < 0.001f) continue;
-        const float step = (float) (juce::MidiMessage::getMidiNoteInHertz(juce::jmax(0, v.pitch)) / rate);
-        const float decay = v.ch == 10 ? 0.998f : (v.held ? 0.99999f : 0.995f);
+        const bool drum = v.ch == 10;
+        const double drumHz = v.pitch == 36 ? 55 : v.pitch == 63 ? 220 : v.pitch == 60 ? 392 : v.pitch == 56 ? 800
+                            : v.pitch == 65 ? 300 : v.pitch == 75 ? 2500 : 0; // 0 = ruido
+        const float step = (float) ((drum ? drumHz : juce::MidiMessage::getMidiNoteInHertz(juce::jmax(0, v.pitch))) / rate);
+        const float decay = drum ? (v.pitch == 42 ? 0.996f : 0.9992f) : (v.held ? 0.99999f : 0.995f);
         for (int i = 0; i < size; ++i)
         {
-            const float x = v.ch == 10 ? noise.nextFloat() * 2.0f - 1.0f
+            const float x = drum && drumHz == 0 ? noise.nextFloat() * 2.0f - 1.0f
                                        : std::sin(v.phase * juce::MathConstants<float>::twoPi);
             for (int c = 0; c < audio.getNumChannels(); ++c) audio.addSample(c, i, x * v.amp);
             v.phase += step; if (v.phase >= 1.0f) v.phase -= 1.0f;
@@ -152,7 +158,7 @@ void RitmosProcessor::getStateInformation(juce::MemoryBlock& data)
     {
         const juce::SpinLock::ScopedLockType sl(lock);
         for (auto& n : notes)
-            text << n.start << ' ' << n.len << ' ' << n.pitch << ' ' << n.vel << ' ' << n.track << ';';
+            text << n.start << ' ' << n.len << ' ' << n.pitch << ' ' << n.vel << ' ' << n.track << ' ' << n.prob << ';';
     }
     state.setProperty("notes", text, nullptr);
     juce::String settings;
@@ -171,18 +177,19 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     for (auto& item : juce::StringArray::fromTokens(state["notes"].toString(), ";", ""))
     {
         auto f = juce::StringArray::fromTokens(item, " ", "");
-        if (f.size() != 5) continue;
+        if (f.size() < 5) continue;
         ritmos::Note n { f[0].getDoubleValue(), f[1].getDoubleValue(), f[2].getIntValue(),
                          f[3].getIntValue(), juce::jlimit(0, 8, f[4].getIntValue()) };
         ritmos::clampNote(n, total);
+        if (f.size() > 5) n.prob = juce::jlimit(1, 100, f[5].getIntValue());
         loaded.push_back(n);
     }
     params.replaceState(state);
     defaults();
     auto values = juce::StringArray::fromTokens(state["cfg"].toString(), " ", "");
     values.removeEmptyStrings();
-    if (values.size() == 60)
-        for (int i = 0; i < 60; ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
+    if (values.size() >= 60)
+        for (int i = 0; i < juce::jmin(63, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
     progressionText = state["progression"].toString();
     const juce::SpinLock::ScopedLockType sl(lock);
     notes = loaded;

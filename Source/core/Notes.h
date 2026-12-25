@@ -4,7 +4,7 @@
 #include <cmath>
 #include <vector>
 namespace ritmos {
-struct Note { double start, len; int pitch, vel, track; bool sel = false; };
+struct Note { double start, len; int pitch, vel, track; bool sel = false; int prob = 100; };
 using Notes = std::vector<Note>;
 inline void clampNote(Note& n, double total)
 {
