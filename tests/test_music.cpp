@@ -113,3 +113,19 @@ static const bool stressTested = [] {
     std::puts("OK: estres (20000 combinaciones)");
     return true;
 }();
+
+#include "../Source/core/Arrange.h"
+static const bool arrangeTested = [] {
+    using namespace ritmos;
+    for (int g = 0; g < 9; ++g)
+        for (int idea = 0; idea < 3; ++idea)
+        {
+            GenSet s; s.genre = g;
+            auto mel = makeMelody(s, 5, 0), chords = makeChords(s, 1, 7);
+            const auto before = mel.size();
+            arrange(mel, g, idea, 0);
+            if (mel.empty() || mel.size() >= before || chords.empty()) { std::printf("dialogo %d %d\n", g, idea); std::abort(); }
+        }
+    std::puts("OK: dialogo");
+    return true;
+}();

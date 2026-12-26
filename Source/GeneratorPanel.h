@@ -10,11 +10,11 @@ public:
         for (int row = 0; row < 6; ++row)
         {
             const int t = tracks[row], y = rowY(row), k = t * 6;
-            button("Generar idea", 96, y + 13, 102, [this, t] { run({ t }); });
+            button("Generar idea", 96, y, 102, [this, t] { run({ t }); });
             if (t != 6) combo(k, roles, 922, y, 86);
             combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 1010, y, 68);
             combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 1080, y, 76);
-            toggle(k + 3, "Bloq", 922, y + 28); toggle(k + 4, "Mute", 1000, y + 28); toggle(k + 5, "Solo", 1078, y + 28);
+            toggle(k + 3, "Bloq", 6, y + 29); toggle(k + 4, "Mute", 72, y + 29); toggle(k + 5, "Solo", 138, y + 29);
         }
         const char* titles[] {"Armonía","Variación / síncopa","Inversión","Nº de acordes","Restricción",
                               "Arpegio: modo","Arpegio: figura","Arpegio: octavas","Swing extra","Arpegio: duración",
@@ -31,10 +31,12 @@ public:
             l->setBounds(8, 8 + i * 27, 170, 25);
             settings.addAndMakeVisible(l);
         }
-        progression.setTextToShowWhenEmpty(tx("Progresión propia, ej: 1 6 3 7"), juce::Colours::grey);
-        progression.setBounds(8, 336, 412, 26);
-        progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
-        settings.addAndMakeVisible(progression);
+        combo(65, {"Activado","Desactivado"}, 180, 336, 240);
+        settings.addAndMakeVisible(combos.getLast());
+        auto* dialogue = titlesShown.add(new juce::Label({}, tx("Diálogo entre pistas")));
+        dialogue->setBounds(8, 336, 170, 25);
+        settings.addAndMakeVisible(dialogue);
+        button("MIS SONIDOS", 696, 6, 160, [this] { if (onSounds) onSounds(); });
         button("GENERAR IDEAS", 8, 6, 220, [this] { run({ 7,0,1,5,6,2 }); });
         button("Play/Stop", 404, 6, 90, [this] { proc.playing = ! proc.playing.load(); });
         button("⚙ Ajustes", 1030, 6, 122, [this] { settings.setVisible(! settings.isVisible()); settings.toFront(false); });
@@ -65,7 +67,7 @@ public:
         for (int row = 0; row < 6; ++row)
         {
             g.setColour(juce::Colour(0xffd4d7dc));
-            g.drawText(tx(names[row]), 6, rowY(row), 88, 54, juce::Justification::centredLeft);
+            g.drawText(tx(names[row]), 6, rowY(row), 88, 28, juce::Justification::centredLeft);
             paintPreview(g, row);
         }
         g.setColour(juce::Colour(0xffd4d7dc));
@@ -73,6 +75,7 @@ public:
     }
 
     std::function<void(int)> onOpen;
+    std::function<void()> onSounds;
 
     // Clic en la miniatura: piano roll. Arrastrar: se lleva el MIDI de esa pista.
     void mouseDown(const juce::MouseEvent&) override { dragged = false; }
@@ -167,7 +170,6 @@ private:
         for (auto* b : toggles)
             b->setToggleState(proc.cfg[(size_t) b->getComponentID().getIntValue()] != 0, juce::dontSendNotification);
         repaint();
-        if (! progression.hasKeyboardFocus(true)) progression.setText(proc.progressionText, false);
     }
     void run(std::initializer_list<int> list)
     {
@@ -206,5 +208,4 @@ private:
     juce::OwnedArray<juce::ComboBox> combos;
     juce::OwnedArray<juce::ToggleButton> toggles;
     juce::OwnedArray<juce::TextButton> buttons;
-    juce::TextEditor progression;
 };

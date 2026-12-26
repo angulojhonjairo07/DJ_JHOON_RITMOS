@@ -65,11 +65,30 @@ inline void put(Notes& v, const GenSet& s, double step, double len, int pitch, i
 inline Notes makeChords(const GenSet& s, unsigned, int track)
 {
     Notes v;
+    std::vector<int> previous;
     // cada acorde se sostiene completo hasta que entra el siguiente
     for (int step = 0, next; step < 64; step = next)
     {
         for (next = step + 1; next < 64 && degreeAt(s, next) == degreeAt(s, step);) ++next;
-        for (int p : chordAt(s, step, 3)) put(v, s, step, next - step, p, 85, track);
+        // elige la inversión que menos se mueve; el ánimo fija el registro
+        const bool bright = s.mood == 1 || (s.mood == 0 && s.scale == 0);
+        const double centre = (bright ? 62.0 : s.mood == 3 || s.scale == 6 ? 53.0 : 57.0) + 12 * s.octave;
+        auto c = chordAt(s, step, 3), best = c;
+        double cost = 1e9;
+        for (int inv = -4; inv <= 4; ++inv)
+        {
+            auto t = c;
+            for (int i = 0; i < inv; ++i) { t.front() += 12; std::sort(t.begin(), t.end()); }
+            for (int i = 0; i > inv; --i) { t.back() -= 12; std::sort(t.begin(), t.end()); }
+            double mean = 0;
+            for (int p : t) mean += p;
+            mean /= (double) t.size();
+            double now = std::abs(mean - centre) * 0.6;
+            for (std::size_t i = 0; i < t.size() && i < previous.size(); ++i) now += std::abs(t[i] - previous[i]);
+            if (now < cost) { cost = now; best = t; }
+        }
+        previous = best;
+        for (int p : best) put(v, s, step, next - step, p, 85, track);
     }
     return v;
 }

@@ -5,6 +5,7 @@
 #include "DrumGrid.h"
 #include "MidiPanel.h"
 #include "PresetPanel.h"
+#include "SamplePanel.h"
 
 // Lienzo de diseño fijo (1200x750); el editor lo escala.
 class MainView : public juce::Component, private juce::Timer
@@ -29,6 +30,8 @@ private:
     juce::TextButton openMidi { "EXPORTAR / IMPORTAR MIDI" };
     PresetPanel presets;
     juce::TextButton openPresets { "PRESETS Y PROYECTOS" };
+    SamplePanel sounds;
+    juce::TextEditor progression;
     void show(juce::Component&);
     juce::Slider volume { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox };
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volumeA;

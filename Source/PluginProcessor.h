@@ -2,7 +2,7 @@
 #include <JuceHeader.h>
 #include "core/Music.h"
 #include "core/Notes.h"
-#include "core/Rhythm.h"
+#include "core/Arrange.h"
 
 inline juce::String tx(const char* s) { return juce::String::fromUTF8(s); }
 
@@ -37,8 +37,14 @@ public:
     std::atomic<bool> playing { false }, preview { true };
     std::atomic<double> playhead { 0.0 };
     // 8 pistas x {sonido, octava, velocity, bloqueo, mute, solo} + 12 ajustes.
-    std::array<std::atomic<int>, 65> cfg;
+    std::array<std::atomic<int>, 66> cfg;
     juce::String progressionText; // solo hilo de mensajes
+    struct Sample { juce::AudioBuffer<float> data; double rate = 44100.0; juce::String path; };
+    // ranuras: 0-7 pistas, 9-19 percusión
+    std::array<std::unique_ptr<Sample>, 20> samples;
+    std::array<std::atomic<int>, 20> roots;
+    bool loadSample(int slot, const juce::File&);
+    void clearSample(int slot);
     void defaults();
     void applySounds(int genre); // instrumentos de prueba propios de cada género
     void generate(int track, bool saveUndo = true);
@@ -52,7 +58,7 @@ public:
     static constexpr double total = 16.0; // 4 compases de 4/4
 private:
     struct Active { int ch = 0, pitch = 0; double left = 0; };
-    struct Voice { int ch = 0, pitch = -1; float phase = 0, amp = 0; bool held = false; int tone = -1; float env = 0; };
+    struct Voice { int ch = 0, pitch = -1; float phase = 0, amp = 0; bool held = false; int tone = -1; float env = 0; int slot = 0; double pos = 0; float phase2 = 0, bright = 1, low = 0; };
     std::array<Active, 64> active {};
     std::array<Voice, 32> voices {};
     juce::Random noise;

@@ -9,11 +9,40 @@ void RitmosProcessor::defaults()
 {
     const int roles[] {0,3,1,2,4};
     for (auto& v : cfg) v = 0;
+    for (auto& r : roots) r = 60;
     for (int t = 0; t < 8; ++t) { cfg[(size_t) t * 6] = t < 5 ? roles[t] : 0; cfg[(size_t) t * 6 + 1] = 2; cfg[(size_t) t * 6 + 2] = 2; }
     const int g[] {0,1,0,3,1,0,2,0,0,2,3,3};
     for (int i = 0; i < 12; ++i) cfg[(size_t) (48 + i)] = g[i];
     progressionText.clear();
     applySounds((int) *params.getRawParameterValue("genre"));
+}
+
+bool RitmosProcessor::loadSample(int slot, const juce::File& file)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
+    if (reader == nullptr || reader->lengthInSamples <= 1 || reader->sampleRate <= 0) return false;
+    auto s = std::make_unique<Sample>();
+    const int length = (int) juce::jmin(reader->lengthInSamples, (juce::int64) (reader->sampleRate * 20));
+    s->data.setSize(2, length);
+    reader->read(&s->data, 0, length, 0, true, true);
+    s->rate = reader->sampleRate;
+    s->path = file.getFullPathName();
+    {
+        const juce::SpinLock::ScopedLockType sl(lock);
+        std::swap(samples[(size_t) slot], s);
+        for (auto& v : voices) if (v.slot == slot) v.amp = 0;
+    }
+    return true;
+}
+
+void RitmosProcessor::clearSample(int slot)
+{
+    std::unique_ptr<Sample> old;
+    const juce::SpinLock::ScopedLockType sl(lock);
+    std::swap(samples[(size_t) slot], old);
+    for (auto& v : voices) if (v.slot == slot) v.amp = 0;
 }
 
 void RitmosProcessor::applySounds(int g)
@@ -52,6 +81,7 @@ void RitmosProcessor::generate(int t, bool saveUndo)
                : t == 1 ? ritmos::makeRhythm(s, seed, t)
                : t == 2 ? ritmos::makePad(s, seed, t) : make(s, seed, t);
     const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
+    if (at(65) == 0) ritmos::arrange(fresh, s.genre, s.prog, t);
     for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * (t == ritmos::drumTrack ? 1.0f : gain[at(t * 6 + 2)])));
     if (t == ritmos::drumTrack) cfg[61] = (s.genre >= 5 && s.genre <= 7) ? 1 : 0; // clave = 32 pasos
     if (saveUndo) history.push(notes);
@@ -140,8 +170,14 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
                     if (a.left < 0) a.left = 0;
                     if (preview.load())
                         for (auto& v : voices)
-                            if (v.amp < 0.001f) { v = { ch, n.pitch, 0, 0.13f * (float) n.vel / 127.0f, true,
-                                    n.track == 6 || n.track == 8 ? -1 : cfg[(size_t) n.track * 6].load(), 0 }; break; }
+                            if (v.amp < 0.001f) { const float mix[] {1.0f, 0.65f, 0.4f, 1.0f, 1.0f, 0.5f, 1.0f, 0.5f, 1.0f};
+                                v = { ch, n.pitch, 0, 0.14f * mix[n.track] * (float) n.vel / 127.0f, true,
+                                    n.track == 6 || n.track == 8 ? -1 : cfg[(size_t) n.track * 6].load(), 0 };
+                                v.slot = n.track;
+                                if (n.track == 8)
+                                    for (int d = 0; d < ritmos::drumCount; ++d)
+                                        if (ritmos::drumNotes[d] == n.pitch) v.slot = 9 + d;
+                                break; }
                     break;
                 }
         }
@@ -152,9 +188,29 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
     else { internalPos = 0; expected = -1; playhead = 0; }
 
     // Sonido de prueba: seno para notas, ruido corto para percusión.
+    const juce::SpinLock::ScopedLockType voiceLock(lock);
     for (auto& v : voices)
     {
         if (v.amp < 0.001f) continue;
+        if (const auto* smp = samples[(size_t) v.slot].get())
+        {
+            const bool hit = v.ch == 10;
+            const double speed = smp->rate / rate * (hit ? 1.0 : std::pow(2.0, (v.pitch - roots[(size_t) v.slot].load()) / 12.0));
+            for (int i = 0; i < size; ++i)
+            {
+                const int k = (int) v.pos;
+                if (k + 1 >= smp->data.getNumSamples()) { v.amp = 0; break; }
+                const float f = (float) (v.pos - k);
+                for (int c = 0; c < audio.getNumChannels(); ++c)
+                {
+                    const float* d = smp->data.getReadPointer(juce::jmin(c, 1));
+                    audio.addSample(c, i, (d[k] + f * (d[k + 1] - d[k])) * v.amp * 3.5f);
+                }
+                v.pos += speed;
+                if (! hit && ! v.held) v.amp *= 0.999f;
+            }
+            continue;
+        }
         const bool drum = v.ch == 10;
         const double drumHz = v.pitch == 36 ? 55 : v.pitch == 63 ? 220 : v.pitch == 60 ? 392 : v.pitch == 56 ? 800
                             : v.pitch == 65 ? 300 : v.pitch == 75 ? 2500 : 0; // 0 = ruido
@@ -166,21 +222,22 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
         const int tone = juce::jlimit(-1, 8, v.tone);
         const float rise = tone < 0 ? 1.0f : (float) (1.0 / (attacks[tone] * rate));
         const float fall = drum || ! v.held || tone < 0 ? decay : holds[tone];
-        auto wave = [tone](float p)
+        auto wave = [tone, &v](float p)
         {
+            const float b = v.bright, p2 = v.phase2;
             auto h = [p](int n) { return std::sin(p * (float) n * juce::MathConstants<float>::twoPi); };
             const float saw = 2.0f * p - 1.0f;
             switch (tone)
             {
-                case 0: return 0.35f * saw + 0.6f * h(1);
-                case 1: return 0.7f * h(1) + 0.3f * h(2);
-                case 2: return 0.7f * h(1) + 0.3f * h(7);
-                case 3: return 0.55f * saw;
-                case 4: return 0.6f * h(1) + 0.3f * h(2) + 0.15f * h(3);
-                case 5: return 0.65f * h(1) + 0.25f * h(3) + 0.15f * h(5);
-                case 6: return 0.75f * h(1) + 0.25f * h(4);
-                case 7: return 0.4f * saw + 0.3f * h(2);
-                case 8: return 0.6f * std::tanh(3.0f * h(1));
+                case 0: return 0.3f * saw + 0.3f * (2.0f * p2 - 1.0f) + 0.4f * h(1);
+                case 1: return 0.6f * h(1) + 0.3f * std::sin(p2 * juce::MathConstants<float>::twoPi) + 0.1f * h(2);
+                case 2: return 0.65f * h(1) + b * (0.3f * h(3) + 0.25f * h(7));
+                case 3: return saw * (0.15f + 0.5f * b);
+                case 4: return 0.55f * h(1) + b * (0.4f * h(2) + 0.25f * h(3) + 0.15f * h(4) + 0.08f * h(6));
+                case 5: return 0.6f * h(1) + b * (0.3f * h(2) + 0.3f * h(3) + 0.2f * h(5));
+                case 6: return 0.75f * h(1) + b * 0.45f * h(4);
+                case 7: return 0.3f * saw + 0.3f * (2.0f * p2 - 1.0f);
+                case 8: return 0.5f * std::tanh((1.5f + 2.0f * b) * h(1)) + 0.15f * (2.0f * p2 - 1.0f);
                 default: return h(1);
             }
         };
@@ -189,7 +246,10 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
             v.env = juce::jmin(1.0f, v.env + rise);
             const float x = drum && drumHz == 0 ? noise.nextFloat() * 2.0f - 1.0f
                                        : wave(v.phase);
-            for (int c = 0; c < audio.getNumChannels(); ++c) audio.addSample(c, i, x * v.amp * v.env);
+            v.low += 0.45f * (x - v.low); // filtro suave
+            for (int c = 0; c < audio.getNumChannels(); ++c) audio.addSample(c, i, (drum ? x : v.low) * v.amp * v.env);
+            v.phase2 += step * 1.004f; if (v.phase2 >= 1.0f) v.phase2 -= 1.0f;
+            v.bright *= 0.99993f;
             v.phase += step; if (v.phase >= 1.0f) v.phase -= 1.0f;
             v.amp *= fall;
         }
@@ -212,6 +272,11 @@ void RitmosProcessor::getStateInformation(juce::MemoryBlock& data)
     for (auto& v : cfg) settings << v.load() << ' ';
     state.setProperty("cfg", settings, nullptr);
     state.setProperty("progression", progressionText, nullptr);
+    for (int i = 0; i < 20; ++i)
+    {
+        state.setProperty("sample" + juce::String(i), samples[(size_t) i] ? samples[(size_t) i]->path : juce::String(), nullptr);
+        state.setProperty("root" + juce::String(i), roots[(size_t) i].load(), nullptr);
+    }
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, data);
 }
 
@@ -238,8 +303,14 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     auto values = juce::StringArray::fromTokens(state["cfg"].toString(), " ", "");
     values.removeEmptyStrings();
     if (values.size() >= 60)
-        for (int i = 0; i < juce::jmin(65, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
+        for (int i = 0; i < juce::jmin(66, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
     progressionText = state["progression"].toString();
+    for (int i = 0; i < 20; ++i)
+    {
+        const auto path = state["sample" + juce::String(i)].toString();
+        roots[(size_t) i] = juce::jlimit(24, 96, (int) state.getProperty("root" + juce::String(i), 60));
+        if (path.isEmpty() || ! juce::File(path).existsAsFile() || ! loadSample(i, juce::File(path))) clearSample(i);
+    }
     for (int i = 3 * 6; i < 5 * 6; ++i) if (i % 6 >= 3) cfg[(size_t) i] = 0;
     const juce::SpinLock::ScopedLockType sl(lock);
     notes = loaded;

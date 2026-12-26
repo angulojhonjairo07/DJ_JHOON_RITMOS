@@ -5,10 +5,10 @@ const juce::Colour black {0xff0a0a0c}, panel {0xff151519}, red {0xffff1f2d},
                    darkRed {0xff6e0b12}, silver {0xffd4d7dc};
 }
 
-MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p), presets(p)
+MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p), presets(p), sounds(p)
 {
     for (juce::Component* view : { (juce::Component*) &generators, (juce::Component*) &roll,
-                                   (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets })
+                                   (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets, (juce::Component*) &sounds })
     {
         addChildComponent(view);
         view->setBounds(20, 180, 1160, 412);
@@ -21,6 +21,12 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
     openMidi.setBounds(635, 630, 270, 40);
     openPresets.setBounds(635, 685, 270, 40);
     openPresets.onClick = [this] { show(presets.isVisible() ? (juce::Component&) generators : presets); };
+    generators.onSounds = [this] { show(sounds); };
+    sounds.onBack = [this] { show(generators); };
+    progression.setTextToShowWhenEmpty(tx("Progresión propia: 1 6 3 7"), juce::Colours::grey);
+    progression.setBounds(940, 564, 240, 28);
+    progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
+    addAndMakeVisible(progression);
     openRoll.onClick = [this] { show(roll.isVisible() ? (juce::Component&) generators : roll); };
     openDrums.onClick = [this] { show(drums.isVisible() ? (juce::Component&) generators : drums); };
     openMidi.onClick = [this] { show(midiPanel.isVisible() ? (juce::Component&) generators : midiPanel); };
@@ -88,7 +94,7 @@ void MainView::paintOverChildren(juce::Graphics& g)
 void MainView::show(juce::Component& view)
 {
     for (juce::Component* c : { (juce::Component*) &generators, (juce::Component*) &roll,
-                                (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets })
+                                (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets, (juce::Component*) &sounds })
         c->setVisible(c == &view);
 }
 
@@ -101,6 +107,7 @@ void MainView::showGenre(int index)
 void MainView::timerCallback()
 {
     repaint(215, 600, 40, 115); // medidor
+    if (! progression.hasKeyboardFocus(true)) progression.setText(proc.progressionText, false);
     const double host = proc.hostBpm.load();
     const bool follow = sync.getToggleState() && host > 0;
     bpm.setVisible(! follow); // con sync manda el tempo del DAW
