@@ -59,8 +59,28 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
     genreA = std::make_unique<juce::ParameterAttachment>(*proc.params.getParameter("genre"),
                  [this](float v) { showGenre((int) v); });
     genreA->sendInitialUpdate();
+    addAndMakeVisible(volume);
+    volume.setBounds(60, 605, 100, 100);
+    volumeA = std::make_unique<APVTS::SliderAttachment>(proc.params, "vol", volume);
     setSize(1200, 750);
-    startTimerHz(5);
+    startTimerHz(20);
+}
+
+void MainView::paintOverChildren(juce::Graphics& g)
+{
+    const juce::Rectangle<float> area(19, 179, 1162, 414);
+    g.setColour(red.withAlpha(0.25f)); g.drawRoundedRectangle(area.expanded(3), 9, 4.0f);
+    g.setColour(red); g.drawRoundedRectangle(area, 6, 1.5f);
+    g.setColour(silver); g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    g.drawText("VOL. PRUEBA", 50, 705, 120, 18, juce::Justification::centred);
+    g.drawText("SALIDA", 200, 705, 70, 18, juce::Justification::centred);
+    const int lit = juce::roundToInt(juce::jlimit(0.0f, 1.0f, proc.level.load()) * 16.0f);
+    for (int i = 0; i < 16; ++i)
+    {
+        const auto on = i < 11 ? juce::Colours::limegreen : i < 14 ? juce::Colours::yellow : red;
+        g.setColour(i < lit ? on : on.withAlpha(0.15f));
+        g.fillRect(225, 695 - i * 6, 20, 4);
+    }
 }
 
 void MainView::show(juce::Component& view)
@@ -78,6 +98,7 @@ void MainView::showGenre(int index)
 
 void MainView::timerCallback()
 {
+    repaint(215, 600, 40, 115); // medidor
     const double host = proc.hostBpm.load();
     const bool follow = sync.getToggleState() && host > 0;
     bpm.setVisible(! follow); // con sync manda el tempo del DAW
@@ -88,18 +109,47 @@ void MainView::timerCallback()
 void MainView::paint(juce::Graphics& g)
 {
     g.fillAll(black);
-    g.setGradientFill({darkRed, 0, 0, black, 0, 120, false});
-    g.fillRect(0, 0, 1200, 115);
+    g.setGradientFill({juce::Colour(0xffa30d16), 600, 0, black, 600, 125, false});
+    g.fillRect(0, 0, 1200, 122);
+    juce::Random city(5); // silueta de ciudad, siempre igual
+    for (int x = 0; x < 1200; x += 26)
+    {
+        const int h = 20 + city.nextInt(x > 330 && x < 870 ? 25 : 75);
+        g.setColour(juce::Colour(0xb0060607));
+        g.fillRect(x, 122 - h, 23, h);
+        g.setColour(juce::Colour(0x70ff5a5a));
+        for (int y = 126 - h; y < 116; y += 9)
+            if (city.nextBool()) g.fillRect(x + 4 + city.nextInt(12), y, 3, 3);
+    }
     auto text = [&g](const juce::String& s, int x, int y, int w, int h, float size, juce::Colour c)
     {
         g.setColour(c);
         g.setFont(juce::Font(juce::FontOptions(size, juce::Font::bold)));
         g.drawText(s, x, y, w, h, juce::Justification::centred);
     };
-    text("DJ JHOON BEATS", 20, 30, 270, 50, 28, silver);
-    text(tx("DJ JHOON – RITMOS"), 300, 15, 600, 60, 46, silver);
-    text("CREA. COMBINA. PRODUCE.", 300, 75, 600, 25, 17, red);
-
+    auto neon = [&](const juce::String& s, int x, int y, int w, int h, float size)
+    {
+        g.setFont(juce::Font(juce::FontOptions(size, juce::Font::bold | juce::Font::italic)));
+        g.setColour(juce::Colour(0x45ff1f2d));
+        for (int dx = -4; dx <= 4; dx += 4)
+            for (int dy = -4; dy <= 4; dy += 4)
+                g.drawText(s, x + dx, y + dy, w, h, juce::Justification::centred);
+        g.setGradientFill({juce::Colours::white, 0, (float) y + 10, juce::Colour(0xff6f747c), 0, (float) (y + h), false});
+        g.drawText(s, x, y, w, h, juce::Justification::centred);
+    };
+    juce::Path crown;
+    crown.startNewSubPath(125, 32);
+    for (auto point : { juce::Point<float>(120, 10), juce::Point<float>(136, 22), juce::Point<float>(150, 6),
+                        juce::Point<float>(164, 22), juce::Point<float>(180, 10), juce::Point<float>(175, 32) })
+        crown.lineTo(point);
+    crown.closeSubPath();
+    g.setColour(red); g.fillPath(crown);
+    neon("DJ JHOON", 20, 34, 260, 46, 42);
+    text("BEATS", 100, 78, 180, 26, 24, red);
+    neon("RITMOS", 300, 6, 600, 74, 76);
+    text(tx("MELODÍAS • ARPEGIOS • ACORDES • BAJO • RITMOS"), 300, 80, 600, 18, 14, silver);
+    text("CREA. COMBINA. PRODUCE.", 300, 99, 600, 20, 16, red);
+    text(tx("Trap • Detroit • Afrobeat • Reggaetón • Dancehall • Salsa"), 0, 732, 1200, 17, 13, silver);
     auto box = [&](juce::Rectangle<int> r, const juce::String& title, const char* phase)
     {
         g.setColour(panel);  g.fillRoundedRectangle(r.toFloat(), 8);

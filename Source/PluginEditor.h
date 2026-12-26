@@ -1,5 +1,6 @@
 #pragma once
 #include "PianoRoll.h"
+#include "NeonLook.h"
 #include "GeneratorPanel.h"
 #include "DrumGrid.h"
 #include "MidiPanel.h"
@@ -11,6 +12,7 @@ class MainView : public juce::Component, private juce::Timer
 public:
     explicit MainView(RitmosProcessor&);
     void paint(juce::Graphics&) override;
+    void paintOverChildren(juce::Graphics&) override;
 private:
     void timerCallback() override;
     void showGenre(int);
@@ -28,6 +30,8 @@ private:
     PresetPanel presets;
     juce::TextButton openPresets { "PRESETS Y PROYECTOS" };
     void show(juce::Component&);
+    juce::Slider volume { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volumeA;
     juce::TextButton openDrums { "SECUENCIADOR DE RITMOS" };
     juce::TextButton openRoll { "GENERADORES / PIANO ROLL" };
     using APVTS = juce::AudioProcessorValueTreeState;
@@ -44,6 +48,6 @@ public:
     ~RitmosEditor() override { setLookAndFeel(nullptr); }
     void resized() override;
 private:
-    juce::LookAndFeel_V4 look;
+    NeonLook look;
     MainView view;
 };

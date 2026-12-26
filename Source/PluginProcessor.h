@@ -28,6 +28,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState params;
+    std::atomic<float> level { 0.0f }; // pico de salida
     std::atomic<double> hostBpm { 0.0 }; // 0 = sin tempo del host
     // La UI es la única que modifica notes, siempre con lock.
     ritmos::Notes notes;

@@ -56,7 +56,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout RitmosProcessor::layout()
           std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"key",1}, "Tonalidad", keys, 0),
           std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"scale",1}, "Escala", s, 1),
           std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"bpm",1}, "BPM", 60, 200, 140),
-          std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"sync",1}, "Sync", true));
+          std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"sync",1}, "Sync", true),
+          std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{"vol",1}, "Volumen de prueba", 0.0f, 1.0f, 0.8f));
     return l;
 }
 
@@ -151,6 +152,8 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
             v.amp *= decay;
         }
     }
+    audio.applyGain(*params.getRawParameterValue("vol"));
+    level = juce::jmax(audio.getMagnitude(0, size), level.load() * 0.85f);
 }
 
 void RitmosProcessor::getStateInformation(juce::MemoryBlock& data)
