@@ -31,6 +31,9 @@ void RitmosProcessor::generate(int t, bool saveUndo)
         if (d.getIntValue() >= 1 && d.getIntValue() <= 7 && s.progression.size() < 16)
             s.progression.push_back(d.getIntValue() - 1);
     if (t == 1) s.variant = ++rhythmVariant; // cada pulsación cambia de ritmo
+    s.mood = at(63);
+    if (t == 7) cfg[64] = (at(64) + 1) % 8; // acordes nuevos: siguiente progresión
+    s.prog = at(64);
     const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
     const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
     auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed)
@@ -196,7 +199,7 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     auto values = juce::StringArray::fromTokens(state["cfg"].toString(), " ", "");
     values.removeEmptyStrings();
     if (values.size() >= 60)
-        for (int i = 0; i < juce::jmin(63, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
+        for (int i = 0; i < juce::jmin(65, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
     progressionText = state["progression"].toString();
     for (int i = 2 * 6; i < 5 * 6; ++i) if (i % 6 >= 3) cfg[(size_t) i] = 0;
     const juce::SpinLock::ScopedLockType sl(lock);
@@ -233,11 +236,11 @@ void RitmosProcessor::applyPreset(int g)
         p->setValueNotifyingHost(p->convertTo0to1((float) value));
     };
     const auto& preset = ritmos::genres[(size_t) g];
-    set("genre", g); set("bpm", preset.bpm); set("scale", preset.scale);
+    set("genre", g); set("bpm", preset.bpm); set("scale", cfg[63] == 1 ? 0 : cfg[63] == 2 ? 1 : cfg[63] == 3 ? 6 : preset.scale);
     cfg[48] = g == 7 ? 2 : 0; // séptimas en la salsa romántica
     progressionText.clear();
     history.push(notes); // un solo paso de deshacer
-    for (int t : { 0, 1, 5, 6, 7, 8 }) generate(t, false);
+    for (int t : { 7, 0, 1, 5, 6, 8 }) generate(t, false); // primero los acordes
     remember();
 }
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "PluginProcessor.h"
+#include "MidiPanel.h"
 
 class GeneratorPanel : public juce::Component, private juce::Timer
 {
@@ -11,30 +11,49 @@ public:
         {
             const int t = tracks[row], y = rowY(row), k = t * 6;
             button("Generar idea", 96, y + 13, 102, [this, t] { run({ t }); });
-            if (t == ritmos::drumTrack) { toggle(60, "Bloq", 492, y + 13); toggle(62, "Mute", 560, y + 13); continue; }
-            if (t == 0) combo(k, roles, 492, y, 86);
-            combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 580, y, 68);
-            combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 650, y, 76);
-            toggle(k + 3, "Bloq", 492, y + 28); toggle(k + 4, "Mute", 570, y + 28); toggle(k + 5, "Solo", 648, y + 28);
+            if (t == ritmos::drumTrack) { toggle(60, "Bloq", 922, y + 13); toggle(62, "Mute", 990, y + 13); continue; }
+            if (t == 0) combo(k, roles, 922, y, 86);
+            combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 1010, y, 68);
+            combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 1080, y, 76);
+            toggle(k + 3, "Bloq", 922, y + 28); toggle(k + 4, "Mute", 1000, y + 28); toggle(k + 5, "Solo", 1078, y + 28);
         }
-        combo(48, {"Tríada","Sus4","Séptima","Novena"}, 870, 46, 270, "Armonía");
-        combo(49, {"Baja","Media","Alta"}, 870, 80, 270, "Variación / síncopa");
-        combo(50, {"Fundamental","1ª inversión","2ª inversión"}, 870, 114, 270, "Inversión");
-        combo(51, {"1","2","3","4"}, 870, 148, 270, "Nº de acordes");
-        combo(52, {"Libre","Dentro de la escala"}, 870, 182, 270, "Restricción");
-        combo(53, {"Ascendente","Descendente","Asc. y desc.","Aleatorio"}, 870, 216, 270, "Arpegio: modo");
-        combo(54, {"1/4","1/8","1/16","1/32"}, 870, 250, 270, "Arpegio: figura");
-        combo(55, {"1","2","3"}, 870, 284, 270, "Arpegio: octavas");
-        combo(56, {"0","1","2","3"}, 870, 318, 270, "Swing extra");
-        combo(57, {"25%","50%","75%","100%"}, 870, 352, 70, "Duración / prob. / pasos");
-        combo(58, {"25%","50%","75%","100%"}, 946, 352, 70);
-        combo(59, {"4","8","12","16"}, 1022, 352, 70);
+        const char* titles[] {"Armonía","Variación / síncopa","Inversión","Nº de acordes","Restricción",
+                              "Arpegio: modo","Arpegio: figura","Arpegio: octavas","Swing extra","Arpegio: duración",
+                              "Arpegio: probabilidad","Arpegio: pasos"};
+        const std::vector<const char*> items[] { {"Tríada","Sus4","Séptima","Novena"}, {"Baja","Media","Alta"},
+            {"Fundamental","1ª inversión","2ª inversión"}, {"1","2","3","4"}, {"Libre","Dentro de la escala"},
+            {"Ascendente","Descendente","Asc. y desc.","Aleatorio"}, {"1/4","1/8","1/16","1/32"}, {"1","2","3"},
+            {"0","1","2","3"}, {"25%","50%","75%","100%"}, {"25%","50%","75%","100%"}, {"4","8","12","16"} };
+        for (int i = 0; i < 12; ++i)
+        {
+            combo(48 + i, items[i], 180, 8 + i * 27, 240);
+            settings.addAndMakeVisible(combos.getLast());
+            auto* l = titlesShown.add(new juce::Label({}, tx(titles[i])));
+            l->setBounds(8, 8 + i * 27, 170, 25);
+            settings.addAndMakeVisible(l);
+        }
         progression.setTextToShowWhenEmpty(tx("Progresión propia, ej: 1 6 3 7"), juce::Colours::grey);
-        progression.setBounds(870, 386, 270, 24);
+        progression.setBounds(8, 336, 412, 26);
         progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
-        addAndMakeVisible(progression);
-        button("GENERAR IDEAS", 8, 6, 250, [this] { run({ 0,1,5,6,7,8 }); });
-        button("Play/Stop", 266, 6, 110, [this] { proc.playing = ! proc.playing.load(); });
+        settings.addAndMakeVisible(progression);
+        button("GENERAR IDEAS", 8, 6, 220, [this] { run({ 7,0,1,5,6,8 }); });
+        button("Play/Stop", 404, 6, 90, [this] { proc.playing = ! proc.playing.load(); });
+        button("⚙ Ajustes", 1030, 6, 122, [this] { settings.setVisible(! settings.isVisible()); settings.toFront(false); });
+        combo(63, {"Ánimo: del género","Alegre","Triste","Oscuro"}, 502, 6, 180);
+        auto* mood = combos.getLast();
+        mood->onChange = [this, mood]
+        {
+            const int m = mood->getSelectedId() - 1;
+            proc.cfg[63] = m;
+            auto* scale = proc.params.getParameter("scale");
+            if (m > 0) scale->setValueNotifyingHost(scale->convertTo0to1(m == 1 ? 0.0f : m == 2 ? 1.0f : 6.0f));
+        };
+        exportAll.setButtonText("EXPORTAR TODO");
+        exportAll.setBounds(236, 6, 160, 28);
+        exportAll.onClick = [this] { if (! exportAll.wasDragged()) saveAll(); };
+        addAndMakeVisible(exportAll);
+        addChildComponent(settings);
+        settings.setBounds(724, 38, 428, 370);
         timerCallback();
         startTimerHz(4);
     }
@@ -51,13 +70,33 @@ public:
             paintPreview(g, row);
         }
         g.setColour(juce::Colour(0xffd4d7dc));
-        for (auto& l : labels) g.drawText(tx(l.second), 730, l.first, 135, 26, juce::Justification::centredLeft);
+
     }
 
     std::function<void(int)> onOpen;
 
+    // Clic en la miniatura: piano roll. Arrastrar: se lleva el MIDI de esa pista.
+    void mouseDown(const juce::MouseEvent&) override { dragged = false; }
+    void mouseDrag(const juce::MouseEvent& e) override
+    {
+        if (dragged || e.getDistanceFromDragStart() < 6) return;
+        for (int row = 0; row < 6; ++row)
+        {
+            if (! preview(row).contains(e.getMouseDownPosition())) continue;
+            dragged = true;
+            const int t = tracks[row];
+            bool any = false;
+            for (auto& n : proc.notes) any = any || n.track == t;
+            if (! any) return;
+            const auto file = midiio::write(proc, t, juce::File::getSpecialLocation(juce::File::tempDirectory)
+                .getChildFile("DJ JHOON RITMOS").getChildFile(juce::String(midiio::names[row]) + ".mid"));
+            if (file.existsAsFile())
+                juce::DragAndDropContainer::performExternalDragDropOfFiles({ file.getFullPathName() }, false, this);
+        }
+    }
     void mouseUp(const juce::MouseEvent& e) override
     {
+        if (dragged) return;
         for (int row = 0; row < 6; ++row)
             if (preview(row).contains(e.getPosition()) && onOpen) onOpen(tracks[row]);
     }
@@ -71,7 +110,7 @@ public:
 private:
     static constexpr int tracks[6] {0,1,5,6,7,8};
     static int rowY(int row) { return 40 + row * 61; }
-    static juce::Rectangle<int> preview(int row) { return { 204, rowY(row), 280, 56 }; }
+    static juce::Rectangle<int> preview(int row) { return { 204, rowY(row), 706, 56 }; }
     // Miniatura de la pista: 4 compases, altura ajustada a sus notas.
     void paintPreview(juce::Graphics& g, int row)
     {
@@ -104,7 +143,7 @@ private:
         c->onChange = [this, c, id] { proc.cfg[(size_t) id] = c->getSelectedId() - 1; };
         c->setBounds(x, y, w, 28);
         addAndMakeVisible(c);
-        if (label != nullptr) labels.push_back({ y, label });
+        juce::ignoreUnused(label);
     }
     void toggle(int id, const char* name, int x, int y)
     {
@@ -116,7 +155,7 @@ private:
     }
     void button(const char* name, int x, int y, int w, std::function<void()> f)
     {
-        auto* b = buttons.add(new juce::TextButton(name));
+        auto* b = buttons.add(new juce::TextButton(tx(name)));
         b->onClick = std::move(f);
         b->setBounds(x, y, w, 28);
         addAndMakeVisible(b);
@@ -139,10 +178,34 @@ private:
         repaint();
     }
 
+    void saveAll()
+    {
+        chooser = std::make_unique<juce::FileChooser>("Exportar todo",
+            juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("RITMOS completo.mid"), "*.mid");
+        chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                 | juce::FileBrowserComponent::warnAboutOverwriting,
+            [this](const juce::FileChooser& fc)
+            {
+                if (fc.getResult() != juce::File()) midiio::write(proc, -1, fc.getResult().withFileExtension("mid"));
+            });
+    }
+    struct Popup : juce::Component
+    {
+        void paint(juce::Graphics& g) override
+        {
+            g.fillAll(juce::Colour(0xff1c1c22));
+            g.setColour(juce::Colour(0xffff1f2d)); g.drawRect(getLocalBounds(), 2);
+        }
+    };
+
     RitmosProcessor& proc;
+    Popup settings;
+    juce::OwnedArray<juce::Label> titlesShown;
+    DragHandle exportAll { proc, -1, "RITMOS completo" };
+    std::unique_ptr<juce::FileChooser> chooser;
+    bool dragged = false;
     juce::OwnedArray<juce::ComboBox> combos;
     juce::OwnedArray<juce::ToggleButton> toggles;
     juce::OwnedArray<juce::TextButton> buttons;
     juce::TextEditor progression;
-    std::vector<std::pair<int, const char*>> labels;
 };

@@ -13,12 +13,18 @@ struct GenSet {
     int variation = 1;    // 0 baja, 1 media, 2 alta
     int inversion = 0, chords = 4;
     bool restrictScale = true;
+    int mood = 0, prog = 0; // ánimo: 0 género, 1 alegre, 2 triste, 3 oscuro
     int variant = 0;     // qué ritmo melódico usar
     int arpMode = 0, arpRate = 2, arpOct = 1, swing = 0, gate = 2, prob = 3, steps = 16;
     std::vector<int> progression; // grados 0..6; vacío = la del género
 };
 inline constexpr int progressions[9][4] {{0,0,1,0},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
                                          {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,6,5,4}};
+// 8 progresiones por ánimo (grados de la escala)
+inline constexpr int moodProgressions[3][8][4] {
+ {{0,4,5,3},{0,3,4,3},{0,5,3,4},{3,4,0,0},{0,2,3,4},{1,4,0,0},{0,3,0,4},{5,3,0,4}},
+ {{0,5,2,6},{0,3,5,4},{0,6,5,6},{5,6,0,0},{0,2,6,3},{0,3,0,4},{0,5,3,4},{3,4,0,0}},
+ {{0,1,0,0},{0,0,1,6},{0,1,2,1},{0,6,1,0},{0,3,1,0},{0,5,1,0},{0,1,6,0},{0,0,3,1}} };
 inline const char* melodyRhythm[9] {
     "x.....x...x.x...", "x..x..x...x..x..", "x..x..x.x.x..x..", "x..x..x.x..x..x.",
     "x.x...x..x..x...", "x.x..x.x.x.x.x.x", "xx.x.x.xx.x.x.x.", "x...x.x.....x...", "x..x.xx.x..x.xx." };
@@ -31,7 +37,10 @@ inline int degreeAt(const GenSet& s, int step)
 {
     const int count = s.progression.empty() ? std::max(1, std::min(4, s.chords)) : (int) s.progression.size();
     const int i = step * count / 64;
-    return s.progression.empty() ? progressions[s.genre][i] : s.progression[(std::size_t) i];
+    if (! s.progression.empty()) return s.progression[(std::size_t) i];
+    if (s.mood == 0 && s.prog == 0) return progressions[s.genre][i];
+    const int mood = s.mood > 0 ? s.mood - 1 : s.scale == 0 ? 0 : s.scale == 6 ? 2 : 1;
+    return moodProgressions[mood][s.prog % 8][i];
 }
 inline std::vector<int> chordAt(const GenSet& s, int step, int octave)
 {
@@ -59,7 +68,14 @@ inline Notes makeChords(const GenSet& s, unsigned, int track)
     for (int step = 0, next; step < 64; step = next)
     {
         for (next = step + 1; next < 64 && (next % 16 != 0) && degreeAt(s, next) == degreeAt(s, step);) ++next;
-        for (int p : chordAt(s, step, 3)) put(v, s, step, next - step, p, 85, track);
+        // cuatro formas de tocar los acordes, según la progresión
+        const char* shapes[] {"x...............", "x.....x.....x...", "x..x......x.....", "x...x...x...x..."};
+        const char* shape = shapes[s.prog % 4];
+        for (int i = step, end; i < next; i = end)
+        {
+            for (end = i + 1; end < next && shape[end % 16] != 'x';) ++end;
+            for (int p : chordAt(s, step, 3)) put(v, s, i, end - i, p, i % 16 == 0 ? 90 : 76, track);
+        }
     }
     return v;
 }

@@ -37,7 +37,7 @@ public:
     std::atomic<bool> playing { false }, preview { true };
     std::atomic<double> playhead { 0.0 };
     // 8 pistas x {sonido, octava, velocity, bloqueo, mute, solo} + 12 ajustes.
-    std::array<std::atomic<int>, 63> cfg;
+    std::array<std::atomic<int>, 65> cfg;
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
     void generate(int track, bool saveUndo = true);

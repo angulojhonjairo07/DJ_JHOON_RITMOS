@@ -115,6 +115,7 @@ class DragHandle : public juce::TextButton
 public:
     DragHandle(RitmosProcessor& p, int trackId, juce::String fileName)
         : juce::TextButton("Arrastrar a FL Studio"), proc(p), track(trackId), name(fileName) {}
+    bool wasDragged() const { return dragging; }
     void mouseDown(const juce::MouseEvent& e) override { dragging = false; juce::TextButton::mouseDown(e); }
     void mouseDrag(const juce::MouseEvent& e) override
     {
