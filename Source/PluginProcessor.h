@@ -2,7 +2,7 @@
 #include <JuceHeader.h>
 #include "core/Music.h"
 #include "core/Notes.h"
-#include "core/Drums.h"
+#include "core/Rhythm.h"
 
 inline juce::String tx(const char* s) { return juce::String::fromUTF8(s); }
 

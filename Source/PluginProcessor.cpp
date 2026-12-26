@@ -32,7 +32,8 @@ void RitmosProcessor::generate(int t)
             s.progression.push_back(d.getIntValue() - 1);
     const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
     const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
-    auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed) : make(s, seed, t);
+    auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed)
+               : t == 1 ? ritmos::makeRhythm(s, seed, t) : make(s, seed, t);
     const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
     for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * (t == ritmos::drumTrack ? 1.0f : gain[at(t * 6 + 2)])));
     if (t == ritmos::drumTrack) cfg[61] = (s.genre >= 5 && s.genre <= 7) ? 1 : 0; // clave = 32 pasos

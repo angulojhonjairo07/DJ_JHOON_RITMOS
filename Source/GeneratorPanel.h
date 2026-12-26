@@ -12,7 +12,7 @@ public:
             const int t = tracks[row], y = rowY(row), k = t * 6;
             button("Generar idea", 96, y + 13, 102, [this, t] { run({ t }); });
             if (t == ritmos::drumTrack) { toggle(60, "Bloq", 492, y + 13); toggle(62, "Mute", 560, y + 13); continue; }
-            if (t < 2) combo(k, roles, 492, y, 86);
+            if (t == 0) combo(k, roles, 492, y, 86);
             combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 580, y, 68);
             combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 650, y, 76);
             toggle(k + 3, "Bloq", 492, y + 28); toggle(k + 4, "Mute", 570, y + 28); toggle(k + 5, "Solo", 648, y + 28);
@@ -43,7 +43,7 @@ public:
     {
         g.fillAll(juce::Colour(0xff151519));
         g.setColour(juce::Colour(0xffd4d7dc));
-        const char* names[] {"Melodía 1","Melodía 2","Arpegio","Bajo","Acordes","Percusión"};
+        const char* names[] {"Melodía 1","Ritmo","Arpegio","Bajo","Acordes","Percusión"};
         for (int row = 0; row < 6; ++row)
         {
             g.setColour(juce::Colour(0xffd4d7dc));

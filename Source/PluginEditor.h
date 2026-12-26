@@ -2,6 +2,7 @@
 #include "PianoRoll.h"
 #include "GeneratorPanel.h"
 #include "DrumGrid.h"
+#include "MidiPanel.h"
 
 // Lienzo de diseño fijo (1200x750); el editor lo escala.
 class MainView : public juce::Component, private juce::Timer
@@ -21,6 +22,9 @@ private:
     PianoRoll roll;
     GeneratorPanel generators;
     DrumGrid drums;
+    MidiPanel midiPanel;
+    juce::TextButton openMidi { "EXPORTAR / IMPORTAR MIDI" };
+    void show(juce::Component&);
     juce::TextButton openDrums { "SECUENCIADOR DE RITMOS" };
     juce::TextButton openRoll { "GENERADORES / PIANO ROLL" };
     using APVTS = juce::AudioProcessorValueTreeState;

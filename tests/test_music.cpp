@@ -72,3 +72,16 @@ static const bool drumsTested = [] {
     std::puts("OK: percusion");
     return true;
 }();
+
+#include "../Source/core/Rhythm.h"
+static const bool rhythmTested = [] {
+    using namespace ritmos;
+    for (int g = 0; g < 9; ++g)
+    {
+        GenSet s; s.genre = g;
+        const auto n = std::strlen(rhythmPatterns[g]);
+        if ((n != 16 && n != 32) || makeRhythm(s, 3, 1).empty()) { std::printf("ritmo %d\n", g); std::abort(); }
+    }
+    std::puts("OK: ritmo melodico");
+    return true;
+}();
