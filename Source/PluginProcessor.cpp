@@ -201,5 +201,41 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     history = {};
 }
 
+void RitmosProcessor::remember()
+{
+    juce::MemoryBlock data;
+    getStateInformation(data);
+    const int g = (int) *params.getRawParameterValue("genre");
+    ideas.push_back({ "Idea " + juce::String(++ideaCount) + " - " + tx(ritmos::genres[(size_t) g].name), data });
+    if (ideas.size() > 30) ideas.erase(ideas.begin());
+}
+
+bool RitmosProcessor::load(const juce::MemoryBlock& data)
+{
+    auto xml = getXmlFromBinary(data.getData(), (int) data.getSize());
+    if (xml == nullptr || ! xml->hasTagName(params.state.getType())) return false;
+    const auto before = notes;
+    const auto old = history;
+    setStateInformation(data.getData(), (int) data.getSize());
+    history = old;
+    history.push(before);
+    return true;
+}
+
+void RitmosProcessor::applyPreset(int g)
+{
+    auto set = [this](const char* id, int value)
+    {
+        auto* p = params.getParameter(id);
+        p->setValueNotifyingHost(p->convertTo0to1((float) value));
+    };
+    const auto& preset = ritmos::genres[(size_t) g];
+    set("genre", g); set("bpm", preset.bpm); set("scale", preset.scale);
+    cfg[48] = g == 7 ? 2 : 0; // séptimas en la salsa romántica
+    progressionText.clear();
+    for (int t : { 0, 1, 5, 6, 7, 8 }) generate(t);
+    remember();
+}
+
 juce::AudioProcessorEditor* RitmosProcessor::createEditor() { return new RitmosEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new RitmosProcessor(); }

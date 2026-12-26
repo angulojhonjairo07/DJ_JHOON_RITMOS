@@ -40,6 +40,12 @@ public:
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
     void generate(int track);
+    // Historial de la sesión (hilo de mensajes).
+    std::vector<std::pair<juce::String, juce::MemoryBlock>> ideas;
+    int ideaCount = 0;
+    void remember();
+    bool load(const juce::MemoryBlock&); // se puede deshacer en el piano roll
+    void applyPreset(int genre);
     int rhythmVariant = juce::Random::getSystemRandom().nextInt(100);
     static constexpr double total = 16.0; // 4 compases de 4/4
 private:

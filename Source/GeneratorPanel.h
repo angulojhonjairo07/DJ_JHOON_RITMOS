@@ -134,6 +134,7 @@ private:
     void run(std::initializer_list<int> list)
     {
         for (int t : list) proc.generate(t);
+        proc.remember();
         repaint();
     }
 

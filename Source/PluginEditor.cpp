@@ -5,20 +5,22 @@ const juce::Colour black {0xff0a0a0c}, panel {0xff151519}, red {0xffff1f2d},
                    darkRed {0xff6e0b12}, silver {0xffd4d7dc};
 }
 
-MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p)
+MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p), presets(p)
 {
     for (juce::Component* view : { (juce::Component*) &generators, (juce::Component*) &roll,
-                                   (juce::Component*) &drums, (juce::Component*) &midiPanel })
+                                   (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets })
     {
         addChildComponent(view);
         view->setBounds(20, 180, 1160, 412);
     }
     generators.setVisible(true);
     generators.onOpen = [this](int t) { show(roll); roll.showTrack(t); };
-    for (auto* button : { &openRoll, &openDrums, &openMidi }) addAndMakeVisible(button);
+    for (auto* button : { &openRoll, &openDrums, &openMidi, &openPresets }) addAndMakeVisible(button);
     openRoll.setBounds(320, 630, 300, 40);
     openDrums.setBounds(320, 685, 300, 40);
     openMidi.setBounds(635, 630, 270, 40);
+    openPresets.setBounds(635, 685, 270, 40);
+    openPresets.onClick = [this] { show(presets.isVisible() ? (juce::Component&) generators : presets); };
     openRoll.onClick = [this] { show(roll.isVisible() ? (juce::Component&) generators : roll); };
     openDrums.onClick = [this] { show(drums.isVisible() ? (juce::Component&) generators : drums); };
     openMidi.onClick = [this] { show(midiPanel.isVisible() ? (juce::Component&) generators : midiPanel); };
@@ -64,7 +66,7 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
 void MainView::show(juce::Component& view)
 {
     for (juce::Component* c : { (juce::Component*) &generators, (juce::Component*) &roll,
-                                (juce::Component*) &drums, (juce::Component*) &midiPanel })
+                                (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets })
         c->setVisible(c == &view);
 }
 

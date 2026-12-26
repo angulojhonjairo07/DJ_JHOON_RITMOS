@@ -3,6 +3,7 @@
 #include "GeneratorPanel.h"
 #include "DrumGrid.h"
 #include "MidiPanel.h"
+#include "PresetPanel.h"
 
 // Lienzo de diseño fijo (1200x750); el editor lo escala.
 class MainView : public juce::Component, private juce::Timer
@@ -24,6 +25,8 @@ private:
     DrumGrid drums;
     MidiPanel midiPanel;
     juce::TextButton openMidi { "EXPORTAR / IMPORTAR MIDI" };
+    PresetPanel presets;
+    juce::TextButton openPresets { "PRESETS Y PROYECTOS" };
     void show(juce::Component&);
     juce::TextButton openDrums { "SECUENCIADOR DE RITMOS" };
     juce::TextButton openRoll { "GENERADORES / PIANO ROLL" };
