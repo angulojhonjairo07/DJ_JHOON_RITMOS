@@ -10,7 +10,7 @@ struct Genre { const char* name; int bpm; double swing; int scale; }; // scale: 
 inline constexpr std::array<Genre, 9> genres {{
     {"TRAP",140,0.00,6}, {"DETROIT",100,0.12,2}, {"AFROBEAT",105,0.10,1},
     {"REGGAETÓN",94,0.00,1}, {"DANCEHALL",100,0.05,1}, {"SALSA",180,0.00,2},
-    {"SALSA BRAVA",195,0.00,2}, {"SALSA ROMÁNTICA",170,0.00,1}, {"SALSA CHOKE",105,0.03,1} }};
+    {"SALSA BRAVA",195,0.00,2}, {"SALSA ROMÁNTICA",170,0.00,1}, {"BOOM BAP",92,0.25,1} }};
 
 struct Scale { const char* name; std::array<int,7> steps; int size; };
 

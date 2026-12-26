@@ -31,6 +31,7 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
         b->onClick = [this, i]
         {
             genreA->setValueAsCompleteGesture((float) i);
+            proc.applySounds(i);
             bpm.setValue(ritmos::genres[(size_t) i].bpm);
             const int mood = proc.cfg[63];
             scale.setSelectedId((mood == 1 ? 0 : mood == 2 ? 1 : mood == 3 ? 6 : ritmos::genres[(size_t) i].scale) + 1);

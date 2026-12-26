@@ -11,8 +11,7 @@ public:
         {
             const int t = tracks[row], y = rowY(row), k = t * 6;
             button("Generar idea", 96, y + 13, 102, [this, t] { run({ t }); });
-            if (t == ritmos::drumTrack) { toggle(60, "Bloq", 922, y + 13); toggle(62, "Mute", 990, y + 13); continue; }
-            if (t == 0) combo(k, roles, 922, y, 86);
+            if (t != 6) combo(k, roles, 922, y, 86);
             combo(k + 1, {"Oct -2","Oct -1","Oct 0","Oct +1","Oct +2"}, 1010, y, 68);
             combo(k + 2, {"Vel 60%","Vel 80%","Vel 100%","Vel 115%"}, 1080, y, 76);
             toggle(k + 3, "Bloq", 922, y + 28); toggle(k + 4, "Mute", 1000, y + 28); toggle(k + 5, "Solo", 1078, y + 28);
@@ -36,7 +35,7 @@ public:
         progression.setBounds(8, 336, 412, 26);
         progression.onTextChange = [this] { proc.progressionText = progression.getText(); };
         settings.addAndMakeVisible(progression);
-        button("GENERAR IDEAS", 8, 6, 220, [this] { run({ 7,0,1,5,6,8 }); });
+        button("GENERAR IDEAS", 8, 6, 220, [this] { run({ 7,0,1,5,6,2 }); });
         button("Play/Stop", 404, 6, 90, [this] { proc.playing = ! proc.playing.load(); });
         button("⚙ Ajustes", 1030, 6, 122, [this] { settings.setVisible(! settings.isVisible()); settings.toFront(false); });
         combo(63, {"Ánimo: del género","Alegre","Triste","Oscuro"}, 502, 6, 180);
@@ -62,7 +61,7 @@ public:
     {
         g.fillAll(juce::Colour(0xff151519));
         g.setColour(juce::Colour(0xffd4d7dc));
-        const char* names[] {"Melodía 1","Ritmo","Arpegio","Bajo","Acordes","Percusión"};
+        const char* names[] {"Melodía 1","Ritmo","Arpegio","Bajo","Acordes","Pad"};
         for (int row = 0; row < 6; ++row)
         {
             g.setColour(juce::Colour(0xffd4d7dc));
@@ -108,7 +107,7 @@ public:
     }
 
 private:
-    static constexpr int tracks[6] {0,1,5,6,7,8};
+    static constexpr int tracks[6] {0,1,5,6,7,2};
     static int rowY(int row) { return 40 + row * 61; }
     static juce::Rectangle<int> preview(int row) { return { 204, rowY(row), 706, 56 }; }
     // Miniatura de la pista: 4 compases, altura ajustada a sus notas.

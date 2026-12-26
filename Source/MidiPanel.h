@@ -3,8 +3,8 @@
 
 namespace midiio {
 constexpr int ppq = 960;
-constexpr int tracks[6] {0,1,5,6,7,8};
-inline const char* names[6] {"Melodia 1","Ritmo","Arpegio","Bajo","Acordes","Percusion"};
+constexpr int tracks[7] {0,1,5,6,7,2,8};
+inline const char* names[7] {"Melodia 1","Ritmo","Arpegio","Bajo","Acordes","Pad","Percusion"};
 
 // only < 0: todas las pistas.
 inline juce::File write(RitmosProcessor& p, int only, const juce::File& file)
@@ -18,7 +18,7 @@ inline juce::File write(RitmosProcessor& p, int only, const juce::File& file)
     tempo.addEvent(juce::MidiMessage::tempoMetaEvent(juce::roundToInt(60000000.0 / bpm)));
     tempo.addEvent(juce::MidiMessage::timeSignatureMetaEvent(4, 4));
     midi.addTrack(tempo);
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 7; ++i)
     {
         const int t = tracks[i], ch = t == 8 ? 10 : t + 1;
         if (only >= 0 && only != t) continue;
@@ -77,9 +77,9 @@ inline juce::String read(RitmosProcessor& p, const juce::File& file, int target)
             if (e->message.isTextMetaEvent() && e->message.getMetaEventType() == 3) title = e->message.getTextFromTextMetaEvent();
             if (e->message.isNoteOn() && channel == 0) channel = e->message.getChannel();
         }
-        for (int i = 0; i < 6; ++i) if (title == names[i]) dest = tracks[i];
+        for (int i = 0; i < 7; ++i) if (title == names[i]) dest = tracks[i];
         if (parts.size() == 1) dest = target;
-        else if (dest < 0) dest = channel == 10 ? 8 : tracks[next++ % 5];
+        else if (dest < 0) dest = channel == 10 ? 8 : tracks[next++ % 6];
         used[dest] = true;
         for (auto* e : seq)
         {
@@ -138,20 +138,20 @@ class MidiPanel : public juce::Component
 public:
     explicit MidiPanel(RitmosProcessor& p) : proc(p)
     {
-        for (int row = 0; row < 7; ++row)
+        for (int row = 0; row < 8; ++row)
         {
-            const int track = row < 6 ? midiio::tracks[row] : -1;
-            const juce::String name = row < 6 ? midiio::names[row] : "Todas las pistas";
+            const int track = row < 7 ? midiio::tracks[row] : -1;
+            const juce::String name = row < 7 ? midiio::names[row] : "Todas las pistas";
             auto* label = labels.add(new juce::Label({}, name));
             auto* save = buttons.add(new juce::TextButton("Exportar .mid"));
             auto* drag = handles.add(new DragHandle(proc, track, name));
-            label->setBounds(20, 14 + row * 42, 200, 32);
-            save->setBounds(230, 14 + row * 42, 200, 32);
-            drag->setBounds(440, 14 + row * 42, 240, 32);
+            label->setBounds(20, 6 + row * 38, 200, 32);
+            save->setBounds(230, 6 + row * 38, 200, 32);
+            drag->setBounds(440, 6 + row * 38, 240, 32);
             save->onClick = [this, track, name] { exportTo(track, name); };
             addAndMakeVisible(label); addAndMakeVisible(save); addAndMakeVisible(drag);
         }
-        for (int i = 0; i < 6; ++i) target.addItem(midiio::names[i], i + 1);
+        for (int i = 0; i < 7; ++i) target.addItem(midiio::names[i], i + 1);
         target.setSelectedId(1);
         target.setBounds(230, 320, 200, 32);
         load.setBounds(440, 320, 240, 32);

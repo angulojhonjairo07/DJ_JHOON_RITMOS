@@ -18,19 +18,19 @@ struct GenSet {
     int arpMode = 0, arpRate = 2, arpOct = 1, swing = 0, gate = 2, prob = 3, steps = 16;
     std::vector<int> progression; // grados 0..6; vacío = la del género
 };
-inline constexpr int progressions[9][4] {{0,0,1,0},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
-                                         {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,6,5,4}};
+inline constexpr int progressions[9][4] {{0,5,1,6},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
+                                         {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,3,5,4}};
 // 8 progresiones por ánimo (grados de la escala)
 inline constexpr int moodProgressions[3][8][4] {
- {{0,4,5,3},{0,3,4,3},{0,5,3,4},{3,4,0,0},{0,2,3,4},{1,4,0,0},{0,3,0,4},{5,3,0,4}},
- {{0,5,2,6},{0,3,5,4},{0,6,5,6},{5,6,0,0},{0,2,6,3},{0,3,0,4},{0,5,3,4},{3,4,0,0}},
- {{0,1,0,0},{0,0,1,6},{0,1,2,1},{0,6,1,0},{0,3,1,0},{0,5,1,0},{0,1,6,0},{0,0,3,1}} };
+ {{0,4,5,3},{0,3,4,3},{0,5,3,4},{3,4,0,5},{0,2,3,4},{1,4,0,3},{0,3,0,4},{5,3,0,4}},
+ {{0,5,2,6},{0,3,5,4},{0,6,5,6},{5,6,0,4},{0,2,6,3},{0,3,0,4},{0,5,3,4},{3,4,0,6}},
+ {{0,1,0,6},{0,5,1,6},{0,1,2,1},{0,6,1,2},{0,3,1,6},{0,5,6,1},{0,1,6,5},{0,3,5,1}} };
 inline const char* melodyRhythm[9] {
     "x.....x...x.x...", "x..x..x...x..x..", "x..x..x.x.x..x..", "x..x..x.x..x..x.",
-    "x.x...x..x..x...", "x.x..x.x.x.x.x.x", "xx.x.x.xx.x.x.x.", "x...x.x.....x...", "x..x.xx.x..x.xx." };
+    "x.x...x..x..x...", "x.x..x.x.x.x.x.x", "xx.x.x.xx.x.x.x.", "x...x.x.....x...", "x...x.x...x....." };
 inline const char* bassRhythm[9] {
     "x......x..x.....", "x..x....x.x..x..", "x.....x.x..x....", "x..x..x.x..x..x.",
-    "x.....x.....x...", "......x.....x...", "...x..x.....x.x.", "......x.....x...", "x..x..x...x.x..." };
+    "x.....x.....x...", "......x.....x...", "...x..x.....x.x.", "......x.....x...", "x......x.x...x.." };
 
 inline const Scale& harmony(const GenSet& s) { return scales[s.scale == 4 ? 1u : (std::size_t) s.scale]; }
 inline int degreeAt(const GenSet& s, int step)
@@ -65,17 +65,23 @@ inline void put(Notes& v, const GenSet& s, double step, double len, int pitch, i
 inline Notes makeChords(const GenSet& s, unsigned, int track)
 {
     Notes v;
+    // cada acorde se sostiene completo hasta que entra el siguiente
     for (int step = 0, next; step < 64; step = next)
     {
-        for (next = step + 1; next < 64 && (next % 16 != 0) && degreeAt(s, next) == degreeAt(s, step);) ++next;
-        // cuatro formas de tocar los acordes, según la progresión
-        const char* shapes[] {"x...............", "x.....x.....x...", "x..x......x.....", "x...x...x...x..."};
-        const char* shape = shapes[s.prog % 4];
-        for (int i = step, end; i < next; i = end)
-        {
-            for (end = i + 1; end < next && shape[end % 16] != 'x';) ++end;
-            for (int p : chordAt(s, step, 3)) put(v, s, i, end - i, p, i % 16 == 0 ? 90 : 76, track);
-        }
+        for (next = step + 1; next < 64 && degreeAt(s, next) == degreeAt(s, step);) ++next;
+        for (int p : chordAt(s, step, 3)) put(v, s, step, next - step, p, 85, track);
+    }
+    return v;
+}
+inline Notes makePad(const GenSet& s, unsigned, int track)
+{
+    Notes v;
+    for (int step = 0, next; step < 64; step = next)
+    {
+        for (next = step + 1; next < 64 && degreeAt(s, next) == degreeAt(s, step);) ++next;
+        const auto c = chordAt(s, step, 4);
+        put(v, s, step, next - step, c.front(), 66, track);
+        put(v, s, step, next - step, c.back(), 66, track);
     }
     return v;
 }
@@ -109,6 +115,24 @@ inline Notes makeMelody(const GenSet& s, unsigned seed, int track)
         {
             const auto c = chordAt(p, i, 4);
             put(v, p, i, 16, c[r() % c.size()], 70, track);
+        }
+        return v;
+    }
+    if (s.genre == 0) // Trap: frases pausadas a tiempo, con dos ideas que se alternan
+    {
+        const char* phrases[] {"x...x...x...x...", "x.......x...x...", "x...x...x.x.x...", "x.x.x...x.......", "x.......x.x.x.x."};
+        int degree = 0;
+        for (int i = 0; i < 64; ++i)
+        {
+            const int q = i % 16;
+            const char* phrase = phrases[(s.variant + (i / 16 % 2) * 2) % 5];
+            if (phrase[q] != 'x') continue;
+            int end = q + 1;
+            while (end < 16 && end < q + 4 && phrase[end] != 'x') ++end;
+            degree = q == 0 ? degreeAt(s, i) % 7 : std::max(-3, std::min(6, degree + (int) (r() % 3) - 1));
+            int p = noteInScale(s.root, sc, degree, 4 + s.octave);
+            if (q == 0) p = chordAt(s, i, 4)[r() % 3];
+            put(v, s, i, end - q, p, q % 8 == 0 ? 105 : 90, track);
         }
         return v;
     }

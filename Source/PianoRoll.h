@@ -6,9 +6,9 @@ class PianoRoll : public juce::Component, private juce::Timer
 public:
     explicit PianoRoll(RitmosProcessor& p) : proc(p)
     {
-        const char* names[] { "Melodía 1","Ritmo","Melodía 3","Melodía 4","Melodía 5",
+        const char* names[] { "Melodía 1","Ritmo","Pad","Melodía 4","Melodía 5",
                               "Arpegio","Bajo","Acordes","Percusión" };
-        for (int i = 0; i < 9; ++i) if (i < 2 || i > 4) track.addItem(tx(names[i]), i + 1);
+        for (int i = 0; i < 9; ++i) if (i < 3 || i > 4) track.addItem(tx(names[i]), i + 1);
         track.setSelectedId(1);
         track.onChange = [this] { for (auto& n : proc.notes) n.sel = false; repaint(); };
         const char* grids[] { "1/4","1/8","1/16","1/32" };

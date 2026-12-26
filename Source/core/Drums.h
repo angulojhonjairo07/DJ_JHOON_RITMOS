@@ -19,7 +19,7 @@ inline const char* drumPatterns[9][drumCount] {
  {"","","","","","","....x.......x.x.","x.x.x.x.x.x.x.x.","x...x...x...x...","x...x.x...x.x.x.",CLAVE23},
  {"x.......x.......","","","","","","..x.x..x..x.x.xx","x.x.x.xxx.x.x.x.","x...x.x.x...x.x.","x.x.xx.x.xx.x.xx",CLAVE32},
  {"","","","","","","....x.......x.x.","x...x...x...x...","x.......x.......","",CLAVE23},
- {"x...x...x...x...","","....x.......x...","x.x.x.x.x.x.x.x.","","...x..x....x..x.","..x..xx...x..xx.","x.x..x.xx.x..x.x","x.x.x.x.x.x.x.x.","","x..x..x...x.x..."}};
+ {"x......x.xx.....","....x.......x...","","x.x.x.x.x.x.x.x.","..............x.","","","","","",""}};
 
 // only < 0: todos los instrumentos; si no, solo ese.
 inline Notes makeDrums(const GenSet& s, unsigned seed, int only = -1)

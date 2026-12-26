@@ -40,6 +40,7 @@ public:
     std::array<std::atomic<int>, 65> cfg;
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
+    void applySounds(int genre); // instrumentos de prueba propios de cada género
     void generate(int track, bool saveUndo = true);
     // Historial de la sesión (hilo de mensajes).
     std::vector<std::pair<juce::String, juce::MemoryBlock>> ideas;
@@ -51,7 +52,7 @@ public:
     static constexpr double total = 16.0; // 4 compases de 4/4
 private:
     struct Active { int ch = 0, pitch = 0; double left = 0; };
-    struct Voice { int ch = 0, pitch = -1; float phase = 0, amp = 0; bool held = false; };
+    struct Voice { int ch = 0, pitch = -1; float phase = 0, amp = 0; bool held = false; int tone = -1; float env = 0; };
     std::array<Active, 64> active {};
     std::array<Voice, 32> voices {};
     juce::Random noise;

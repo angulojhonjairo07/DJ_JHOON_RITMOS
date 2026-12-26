@@ -104,7 +104,7 @@ static const bool stressTested = [] {
         s.arpOct = 1 + (int) (r() % 3); s.swing = (int) (r() % 4); s.gate = (int) (r() % 4);
         s.prob = (int) (r() % 4); s.steps = 4 * (1 + (int) (r() % 4)); s.variant = (int) (r() % 100); s.mood = (int) (r() % 4); s.prog = (int) (r() % 8);
         if (r() % 3 == 0) for (unsigned k = 0; k <= r() % 16; ++k) s.progression.push_back((int) (r() % 7));
-        for (auto f : { makeChords, makeBass, makeMelody, makeArp, makeRhythm })
+        for (auto f : { makeChords, makeBass, makeMelody, makeArp, makeRhythm, makePad })
             for (auto& n : f(s, (unsigned) r(), 0))
                 if (n.start < 0 || n.len <= 0 || n.start + n.len > 16.001 || n.pitch < 0 || n.pitch > 127
                     || n.vel < 1 || n.vel > 127) std::abort();

@@ -13,6 +13,18 @@ void RitmosProcessor::defaults()
     const int g[] {0,1,0,3,1,0,2,0,0,2,3,3};
     for (int i = 0; i < 12; ++i) cfg[(size_t) (48 + i)] = g[i];
     progressionText.clear();
+    applySounds((int) *params.getRawParameterValue("genre"));
+}
+
+void RitmosProcessor::applySounds(int g)
+{
+    using namespace ritmos;
+    const int tracks[] {0, 1, 5, 7, 2};
+    const int sounds[9][5] {
+        {Bell, Pluck, Pluck, Strings, Pad}, {Piano, Piano, Bell, Strings, Pad}, {Marimba, Guitar, Pluck, Piano, Pad},
+        {Pluck, Piano, Pluck, Strings, Pad}, {Lead, Guitar, Pluck, Piano, Strings}, {Piano, Piano, Marimba, Brass, Strings},
+        {Brass, Piano, Marimba, Brass, Strings}, {Piano, Piano, Bell, Strings, Strings}, {Lead, Piano, Pluck, Strings, Pad}};
+    for (int i = 0; i < 5; ++i) cfg[(size_t) tracks[i] * 6] = sounds[g][i];
 }
 
 void RitmosProcessor::generate(int t, bool saveUndo)
@@ -30,14 +42,15 @@ void RitmosProcessor::generate(int t, bool saveUndo)
     for (auto& d : juce::StringArray::fromTokens(progressionText, " ,-", ""))
         if (d.getIntValue() >= 1 && d.getIntValue() <= 7 && s.progression.size() < 16)
             s.progression.push_back(d.getIntValue() - 1);
-    if (t == 1) s.variant = ++rhythmVariant; // cada pulsación cambia de ritmo
+    if (t <= 1) s.variant = ++rhythmVariant; // cada pulsación cambia de ritmo
     s.mood = at(63);
     if (t == 7) cfg[64] = (at(64) + 1) % 8; // acordes nuevos: siguiente progresión
     s.prog = at(64);
     const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
     const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
     auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed)
-               : t == 1 ? ritmos::makeRhythm(s, seed, t) : make(s, seed, t);
+               : t == 1 ? ritmos::makeRhythm(s, seed, t)
+               : t == 2 ? ritmos::makePad(s, seed, t) : make(s, seed, t);
     const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
     for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * (t == ritmos::drumTrack ? 1.0f : gain[at(t * 6 + 2)])));
     if (t == ritmos::drumTrack) cfg[61] = (s.genre >= 5 && s.genre <= 7) ? 1 : 0; // clave = 32 pasos
@@ -127,7 +140,8 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
                     if (a.left < 0) a.left = 0;
                     if (preview.load())
                         for (auto& v : voices)
-                            if (v.amp < 0.001f) { v = { ch, n.pitch, 0, 0.15f * (float) n.vel / 127.0f, true }; break; }
+                            if (v.amp < 0.001f) { v = { ch, n.pitch, 0, 0.13f * (float) n.vel / 127.0f, true,
+                                    n.track == 6 || n.track == 8 ? -1 : cfg[(size_t) n.track * 6].load(), 0 }; break; }
                     break;
                 }
         }
@@ -146,13 +160,38 @@ void RitmosProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBu
                             : v.pitch == 65 ? 300 : v.pitch == 75 ? 2500 : 0; // 0 = ruido
         const float step = (float) ((drum ? drumHz : juce::MidiMessage::getMidiNoteInHertz(juce::jmax(0, v.pitch))) / rate);
         const float decay = drum ? (v.pitch == 42 ? 0.996f : 0.9992f) : (v.held ? 0.99999f : 0.995f);
+        // ataque (s) y caída mientras suena, según el instrumento
+        const float attacks[] {0.01f, 0.35f, 0.002f, 0.002f, 0.003f, 0.003f, 0.002f, 0.2f, 0.04f};
+        const float holds[] {0.99999f, 1.0f, 0.99993f, 0.9999f, 0.99995f, 0.9999f, 0.99985f, 1.0f, 0.99999f};
+        const int tone = juce::jlimit(-1, 8, v.tone);
+        const float rise = tone < 0 ? 1.0f : (float) (1.0 / (attacks[tone] * rate));
+        const float fall = drum || ! v.held || tone < 0 ? decay : holds[tone];
+        auto wave = [tone](float p)
+        {
+            auto h = [p](int n) { return std::sin(p * (float) n * juce::MathConstants<float>::twoPi); };
+            const float saw = 2.0f * p - 1.0f;
+            switch (tone)
+            {
+                case 0: return 0.35f * saw + 0.6f * h(1);
+                case 1: return 0.7f * h(1) + 0.3f * h(2);
+                case 2: return 0.7f * h(1) + 0.3f * h(7);
+                case 3: return 0.55f * saw;
+                case 4: return 0.6f * h(1) + 0.3f * h(2) + 0.15f * h(3);
+                case 5: return 0.65f * h(1) + 0.25f * h(3) + 0.15f * h(5);
+                case 6: return 0.75f * h(1) + 0.25f * h(4);
+                case 7: return 0.4f * saw + 0.3f * h(2);
+                case 8: return 0.6f * std::tanh(3.0f * h(1));
+                default: return h(1);
+            }
+        };
         for (int i = 0; i < size; ++i)
         {
+            v.env = juce::jmin(1.0f, v.env + rise);
             const float x = drum && drumHz == 0 ? noise.nextFloat() * 2.0f - 1.0f
-                                       : std::sin(v.phase * juce::MathConstants<float>::twoPi);
-            for (int c = 0; c < audio.getNumChannels(); ++c) audio.addSample(c, i, x * v.amp);
+                                       : wave(v.phase);
+            for (int c = 0; c < audio.getNumChannels(); ++c) audio.addSample(c, i, x * v.amp * v.env);
             v.phase += step; if (v.phase >= 1.0f) v.phase -= 1.0f;
-            v.amp *= decay;
+            v.amp *= fall;
         }
     }
     audio.applyGain(*params.getRawParameterValue("vol"));
@@ -187,7 +226,7 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
         auto f = juce::StringArray::fromTokens(item, " ", "");
         if (f.size() < 5) continue;
         const int id = f[4].getIntValue();
-        if (id >= 2 && id <= 4) continue;
+        if (id >= 3 && id <= 4) continue;
         ritmos::Note n { f[0].getDoubleValue(), f[1].getDoubleValue(), f[2].getIntValue(),
                          f[3].getIntValue(), juce::jlimit(0, 8, f[4].getIntValue()) };
         ritmos::clampNote(n, total);
@@ -201,7 +240,7 @@ void RitmosProcessor::setStateInformation(const void* data, int size)
     if (values.size() >= 60)
         for (int i = 0; i < juce::jmin(65, values.size()); ++i) cfg[(size_t) i] = juce::jlimit(0, 8, values[i].getIntValue());
     progressionText = state["progression"].toString();
-    for (int i = 2 * 6; i < 5 * 6; ++i) if (i % 6 >= 3) cfg[(size_t) i] = 0;
+    for (int i = 3 * 6; i < 5 * 6; ++i) if (i % 6 >= 3) cfg[(size_t) i] = 0;
     const juce::SpinLock::ScopedLockType sl(lock);
     notes = loaded;
     history = {};
@@ -240,7 +279,8 @@ void RitmosProcessor::applyPreset(int g)
     cfg[48] = g == 7 ? 2 : 0; // séptimas en la salsa romántica
     progressionText.clear();
     history.push(notes); // un solo paso de deshacer
-    for (int t : { 7, 0, 1, 5, 6, 8 }) generate(t, false); // primero los acordes
+    applySounds(g);
+    for (int t : { 7, 0, 1, 5, 6, 2 }) generate(t, false); // primero los acordes
     remember();
 }
 
