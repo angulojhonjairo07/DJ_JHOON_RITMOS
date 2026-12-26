@@ -13,10 +13,11 @@ struct GenSet {
     int variation = 1;    // 0 baja, 1 media, 2 alta
     int inversion = 0, chords = 4;
     bool restrictScale = true;
+    int variant = 0;     // qué ritmo melódico usar
     int arpMode = 0, arpRate = 2, arpOct = 1, swing = 0, gate = 2, prob = 3, steps = 16;
     std::vector<int> progression; // grados 0..6; vacío = la del género
 };
-inline constexpr int progressions[9][4] {{0,5,0,4},{0,0,5,6},{0,3,5,4},{0,5,2,6},{0,6,0,4},
+inline constexpr int progressions[9][4] {{0,0,1,0},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
                                          {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,6,5,4}};
 inline const char* melodyRhythm[9] {
     "x.....x...x.x...", "x..x..x...x..x..", "x..x..x.x.x..x..", "x..x..x.x..x..x.",
@@ -111,8 +112,9 @@ inline Notes makeMelody(const GenSet& s, unsigned seed, int track)
         if (q == 0) degree = degreeAt(s, i) % 7;
         const bool vary = i >= 48 && q >= 8;
         if (! hit[q] && ! (vary && r() % 8 == 0)) continue;
-        degree = std::max(-3, std::min(10, degree + (vary ? (int) (r() % 5) - 2 : move[q])));
-        const int oct = (s.role == Bell || s.role == Marimba ? 5 : 4) + s.octave;
+        const bool dark = s.genre <= 1;
+        degree = std::max(-3, std::min(dark ? 4 : 10, degree + (vary ? (int) (r() % 5) - 2 : move[q])));
+        const int oct = (! dark && (s.role == Bell || s.role == Marimba) ? 5 : 4) + s.octave;
         int p = noteInScale(s.root, sc, degree, oct);
         if (q % 8 == 0) // tiempo fuerte: nota del acorde más cercana
         {
@@ -123,7 +125,7 @@ inline Notes makeMelody(const GenSet& s, unsigned seed, int track)
             p = best;
         }
         else if (! s.restrictScale && r() % 8 == 0) ++p;
-        const double len = (s.role == Lead) ? 2 : 1;
+        const double len = dark ? 3 : (s.role == Lead) ? 2 : 1;
         put(v, s, i, len, p, q % 4 == 0 ? 108 : 88, track);
         if (s.role == Piano && s.genre >= 5) put(v, s, i, len, p + 12, 90, track); // montuno en octavas
     }

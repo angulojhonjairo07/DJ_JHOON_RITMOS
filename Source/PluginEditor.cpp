@@ -30,6 +30,7 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
         {
             genreA->setValueAsCompleteGesture((float) i);
             bpm.setValue(ritmos::genres[(size_t) i].bpm);
+            scale.setSelectedId(ritmos::genres[(size_t) i].scale + 1);
         };
         addAndMakeVisible(b);
     }

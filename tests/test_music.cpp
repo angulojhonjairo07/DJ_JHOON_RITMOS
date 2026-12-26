@@ -79,8 +79,12 @@ static const bool rhythmTested = [] {
     for (int g = 0; g < 9; ++g)
     {
         GenSet s; s.genre = g;
-        const auto n = std::strlen(rhythmPatterns[g]);
-        if ((n != 16 && n != 32) || makeRhythm(s, 3, 1).empty()) { std::printf("ritmo %d\n", g); std::abort(); }
+        for (std::size_t i = 0; i < rhythmPatterns[g].size(); ++i)
+        {
+            const auto n = std::strlen(rhythmPatterns[g][i]);
+            s.variant = (int) i;
+            if ((n != 16 && n != 32) || makeRhythm(s, 3, 1).empty()) { std::printf("ritmo %d %d: %d\n", g, (int) i, (int) n); std::abort(); }
+        }
     }
     std::puts("OK: ritmo melodico");
     return true;

@@ -61,8 +61,14 @@ public:
             g.reduceClipRegion(left, top, getWidth() - left, rollH);
             for (int p = topPitch; p >= 0 && yOf(p) < top + rollH; --p)
             {
-                const bool blackKey = juce::MidiMessage::isMidiNoteBlack(p);
-                g.setColour(juce::Colour(blackKey ? 0xff16161a : 0xff222228));
+                // Filas pintadas según tonalidad y escala (percusión: teclado normal).
+                const int key = (int) *proc.params.getRawParameterValue("key");
+                const auto& sc = ritmos::scales[(size_t) *proc.params.getRawParameterValue("scale")];
+                const int interval = (p - key + 120) % 12;
+                bool inside = false;
+                for (int i = 0; i < sc.size; ++i) inside = inside || sc.steps[(size_t) i] == interval;
+                if (current() == 8) inside = ! juce::MidiMessage::isMidiNoteBlack(p);
+                g.setColour(juce::Colour(current() != 8 && interval == 0 ? 0xff4a1a20 : inside ? 0xff2c2c34 : 0xff111114));
                 g.fillRect((float) left, yOf(p), (float) getWidth(), rowH - 1);
             }
         }

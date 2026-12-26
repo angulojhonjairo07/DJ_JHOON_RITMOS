@@ -3,27 +3,36 @@
 #include "Drums.h"
 namespace ritmos {
 // 0 1 2 = nota del acorde, O = fundamental en octavas, C = acorde corto
-inline const char* rhythmPatterns[9] {
-    "0..1..2...0.1...",                 // Trap: pluck
-    "0.2.1..0.2.1..2.",                 // Detroit: piano con rebote
-    "0..2..1.0.2..1.2",                 // Afrobeat: guitarra
-    "...C..C....C..C.",                 // Reggaetón: golpes de dembow
-    "0.C...C.1.C...C.",                 // Dancehall: skank
-    "O...1.2...O...1...2...O...1...2.", // Salsa: montuno
-    "O.1.2.O...1.2.O...2.1.O...2.1.2.", // Brava: montuno denso
-    "0...1...2...1.O...2...1...0...1.", // Romántica: arpegio
-    "O..1..2...1.O..." };               // Choke
+inline const std::vector<const char*> rhythmPatterns[9] {
+    { "0..1..2...0.1...", "0.....0.1..0..2.", "0.0...1...0.2...", "0..0..1.....2.1." },
+    { "0.2.1..0.2.1..2.", "0..0.2..1..0.2..", "0.1.0..2.0.1..0.", "C..0..C...0.C..." },
+    { "0..2..1.0.2..1.2", "0.1..2.0..1.2...", "..0.1.2...0.2.1.", "0..0.1..2..1.0.." },
+    { "...C..C....C..C.", "C..C..C.C..C..C.", "0..1..2.0..1..2.", "..C...C.0.1...C." },
+    { "0.C...C.1.C...C.", "..C...C...C...C.", "O..C..C.O..C..C.", "..CC..C...CC..C.",
+      "0..1..C.0..2..C.", "C..C..0.1.C..C.2", "0.1.2.C...C.2.1." },
+    { "O...1.2...O...1...2...O...1...2.", "O.2.1...2.O...1.2...O.1...2.O...",
+      "1...O.2...1...O.2.1...O...2.1...", "O...C...2.1...O...C.....1.2.O...",
+      "C.....O.2...1...C...2...O.1...2.", "O.1.2.1.O...2...O.2.1.2.O...1..." },
+    { "O.1.2.O...1.2.O...2.1.O...2.1.2.", "O...2.1.O.2...1.2.O.1...O.2.1.2.",
+      "C...O.1.2...C...O.2.1...C.O.1.2.", "O.2.1.2.O.2.1.2.1.O.2.O.1.O.2.1.",
+      "1.2.O...C...1.2.O...C...1.O.2.1." },
+    { "0...1...2...1.O...2...1...0...1.", "O.......1...2...O.......2...1...",
+      "C.....0.1...2...C.....2.1...0...", "0.1.2...1...0...0.2.1...2...1..." },
+    { "O..1..2...1.O...", "O.1..2O...1.2...", "..O..1..2..O.1..", "C..O..1.C..2..1." } };
 inline Notes makeRhythm(const GenSet& s, unsigned seed, int track)
 {
     std::mt19937 r(seed);
     Notes v;
-    const char* p = rhythmPatterns[s.genre];
-    const int len = (int) std::strlen(p);
+    const auto& set = rhythmPatterns[s.genre];
+    const std::size_t count = set.size(), main = (std::size_t) s.variant % count;
+    // La tercera frase responde con un segundo patrón para que no sea un solo ritmo.
+    const char* second = set[(main + 1 + r() % (count - 1)) % count];
     const bool salsa = s.genre >= 5 && s.genre <= 7;
     const int shift = (int) (r() % 3); // cambia la inversión del motivo
     for (int i = 0; i < 64; ++i)
     {
-        char c = p[i % len];
+        const char* p = (i >= 32 && i < 48) ? second : set[main];
+        char c = p[i % (int) std::strlen(p)];
         if (c == '.') continue;
         // en salsa el último golpe del compás anticipa el acorde siguiente
         const auto chord = chordAt(s, salsa && i % 16 >= 14 ? (i + 2) % 64 : i, 4);

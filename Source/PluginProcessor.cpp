@@ -30,6 +30,7 @@ void RitmosProcessor::generate(int t)
     for (auto& d : juce::StringArray::fromTokens(progressionText, " ,-", ""))
         if (d.getIntValue() >= 1 && d.getIntValue() <= 7 && s.progression.size() < 16)
             s.progression.push_back(d.getIntValue() - 1);
+    if (t == 1) s.variant = ++rhythmVariant; // cada pulsación cambia de ritmo
     const unsigned seed = (unsigned) juce::Random::getSystemRandom().nextInt();
     const auto make = t < 5 ? ritmos::makeMelody : t == 5 ? ritmos::makeArp : t == 6 ? ritmos::makeBass : ritmos::makeChords;
     auto fresh = t == ritmos::drumTrack ? ritmos::makeDrums(s, seed)

@@ -40,6 +40,7 @@ public:
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
     void generate(int track);
+    int rhythmVariant = juce::Random::getSystemRandom().nextInt(100);
     static constexpr double total = 16.0; // 4 compases de 4/4
 private:
     struct Active { int ch = 0, pitch = 0; double left = 0; };
