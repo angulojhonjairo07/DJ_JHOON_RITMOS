@@ -133,7 +133,8 @@ private:
     }
     void run(std::initializer_list<int> list)
     {
-        for (int t : list) proc.generate(t);
+        proc.history.push(proc.notes);
+        for (int t : list) proc.generate(t, false);
         proc.remember();
         repaint();
     }

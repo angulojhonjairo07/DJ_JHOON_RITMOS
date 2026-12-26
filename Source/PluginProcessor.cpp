@@ -15,7 +15,7 @@ void RitmosProcessor::defaults()
     progressionText.clear();
 }
 
-void RitmosProcessor::generate(int t)
+void RitmosProcessor::generate(int t, bool saveUndo)
 {
     auto at = [this](int i) { return cfg[(size_t) i].load(); };
     if (at(t == ritmos::drumTrack ? 60 : t * 6 + 3) != 0) return; // pista bloqueada
@@ -38,7 +38,7 @@ void RitmosProcessor::generate(int t)
     const float gain[] {0.6f, 0.8f, 1.0f, 1.15f};
     for (auto& n : fresh) n.vel = juce::jlimit(1, 127, (int) ((float) n.vel * (t == ritmos::drumTrack ? 1.0f : gain[at(t * 6 + 2)])));
     if (t == ritmos::drumTrack) cfg[61] = (s.genre >= 5 && s.genre <= 7) ? 1 : 0; // clave = 32 pasos
-    history.push(notes);
+    if (saveUndo) history.push(notes);
     const juce::SpinLock::ScopedLockType sl(lock);
     notes.erase(std::remove_if(notes.begin(), notes.end(), [t](const ritmos::Note& n) { return n.track == t; }), notes.end());
     notes.insert(notes.end(), fresh.begin(), fresh.end());
@@ -233,7 +233,8 @@ void RitmosProcessor::applyPreset(int g)
     set("genre", g); set("bpm", preset.bpm); set("scale", preset.scale);
     cfg[48] = g == 7 ? 2 : 0; // séptimas en la salsa romántica
     progressionText.clear();
-    for (int t : { 0, 1, 5, 6, 7, 8 }) generate(t);
+    history.push(notes); // un solo paso de deshacer
+    for (int t : { 0, 1, 5, 6, 7, 8 }) generate(t, false);
     remember();
 }
 

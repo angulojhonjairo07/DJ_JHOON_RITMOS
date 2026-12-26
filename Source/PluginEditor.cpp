@@ -80,7 +80,7 @@ void MainView::timerCallback()
 {
     const double host = proc.hostBpm.load();
     const bool follow = sync.getToggleState() && host > 0;
-    bpm.setEnabled(! follow);
+    bpm.setVisible(! follow); // con sync manda el tempo del DAW
     hostInfo.setText(follow ? "DAW: " + juce::String(host, 1) : juce::String("Interno"),
                      juce::dontSendNotification);
 }

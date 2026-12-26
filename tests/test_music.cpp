@@ -89,3 +89,27 @@ static const bool rhythmTested = [] {
     std::puts("OK: ritmo melodico");
     return true;
 }();
+
+// Prueba de estrés: combinaciones extremas de todos los ajustes.
+static const bool stressTested = [] {
+    using namespace ritmos;
+    std::mt19937 r(7);
+    for (int i = 0; i < 20000; ++i)
+    {
+        GenSet s;
+        s.genre = (int) (r() % 9); s.scale = (int) (r() % 7); s.root = (int) (r() % 12);
+        s.octave = (int) (r() % 5) - 2; s.role = (int) (r() % 9); s.complexity = (int) (r() % 4);
+        s.variation = (int) (r() % 3); s.inversion = (int) (r() % 3); s.chords = 1 + (int) (r() % 4);
+        s.restrictScale = r() % 2; s.arpMode = (int) (r() % 4); s.arpRate = (int) (r() % 4);
+        s.arpOct = 1 + (int) (r() % 3); s.swing = (int) (r() % 4); s.gate = (int) (r() % 4);
+        s.prob = (int) (r() % 4); s.steps = 4 * (1 + (int) (r() % 4)); s.variant = (int) (r() % 100);
+        if (r() % 3 == 0) for (unsigned k = 0; k <= r() % 16; ++k) s.progression.push_back((int) (r() % 7));
+        for (auto f : { makeChords, makeBass, makeMelody, makeArp, makeRhythm })
+            for (auto& n : f(s, (unsigned) r(), 0))
+                if (n.start < 0 || n.len <= 0 || n.start + n.len > 16.001 || n.pitch < 0 || n.pitch > 127
+                    || n.vel < 1 || n.vel > 127) std::abort();
+        makeDrums(s, (unsigned) r());
+    }
+    std::puts("OK: estres (20000 combinaciones)");
+    return true;
+}();

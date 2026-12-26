@@ -39,7 +39,7 @@ public:
     std::array<std::atomic<int>, 63> cfg;
     juce::String progressionText; // solo hilo de mensajes
     void defaults();
-    void generate(int track);
+    void generate(int track, bool saveUndo = true);
     // Historial de la sesión (hilo de mensajes).
     std::vector<std::pair<juce::String, juce::MemoryBlock>> ideas;
     int ideaCount = 0;
