@@ -28,6 +28,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState params;
+    juce::MidiKeyboardState keyboard;
     std::atomic<float> level { 0.0f }; // pico de salida
     std::atomic<double> hostBpm { 0.0 }; // 0 = sin tempo del host
     // La UI es la única que modifica notes, siempre con lock.
@@ -62,6 +63,7 @@ private:
     std::array<Active, 64> active {};
     std::array<Voice, 32> voices {};
     juce::Random noise;
+    void startVoice(int track, int ch, int pitch, int vel);
     double rate = 44100.0, internalPos = 0.0, expected = -1.0;
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 };

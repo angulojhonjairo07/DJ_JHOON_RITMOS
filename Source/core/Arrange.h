@@ -1,36 +1,32 @@
-// Diálogo entre pistas: 8 ventanas de medio compás; cada parte tiene su momento.
+// Pregunta y respuesta dentro de la melodía; las demás pistas no se tocan.
 #pragma once
 #include "Rhythm.h"
 namespace ritmos {
-inline void arrange(Notes& v, int genre, int idea, int track)
+inline void arrange(Notes& v, const GenSet& s, int track)
 {
-    const char* melody[3] {"..xx..xx", "...x..xx", ".x.x.x.x"};
-    const char* trap[3]   {"xx...xx.", "..xx..x.", "x..x..xx"};
-    const char* arp[3]    {"....xx..", "xx......", "....x.x."};
-    const char* m = (genre == 0 ? trap : melody)[idea % 3];
-    if (track != 0 && track != 1 && track != 5) return;
+    const bool salsa = s.genre >= 5 && s.genre <= 7; // la salsa conserva su patrón original
+    if (track != 0 || salsa || s.role == Pad || s.role == Strings) return;
     Notes out;
-    for (auto n : v)
+    for (int bar = 0; bar < 4; ++bar)
     {
-        const int w = (int) (n.start / 2.0) % 8;
-        if (track == 1) // el ritmo lleva la base y deja aire cuando responde la melodía
+        const bool answer = bar % 2 == 1;
+        int last = 0;
+        for (auto n : v)
         {
-            if (m[w] == 'x')
-            {
-                if (std::fmod(n.start, 1.0) > 0.1) continue;
-                n.vel = std::max(1, n.vel * 6 / 10);
-            }
+            const double at = n.start - bar * 4.0;
+            if (at < 0 || at >= (answer ? 2.0 : 3.0)) continue;
+            n.len = std::min(n.len, (answer ? 2.0 : 3.5) - at);
+            last = n.pitch;
+            out.push_back(n);
         }
-        else
-        {
-            const char* own = track == 0 ? m : arp[idea % 3];
-            if (own[w] != 'x') continue;
-            int last = w;
-            while (last < 7 && own[last + 1] == 'x') ++last;
-            n.len = std::min(n.len, (last + 1) * 2.0 - n.start);
-        }
-        out.push_back(n);
+        if (! answer) continue; // la pregunta deja aire; la respuesta cierra en la fundamental
+        int close = noteInScale(s.root, harmony(s), degreeAt(s, bar * 16) % 7, 4 + s.octave);
+        while (last > 0 && close < last - 6) close += 12;
+        while (last > 0 && close > last + 6) close -= 12;
+        Note end { bar * 4.0 + 2.0, 1.5, close, 100, track };
+        clampNote(end, 16.0);
+        out.push_back(end);
     }
-    if (! out.empty()) v = out;
+    v = out;
 }
 }

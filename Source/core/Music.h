@@ -7,10 +7,11 @@ namespace ritmos {
 
 struct Genre { const char* name; int bpm; double swing; int scale; }; // scale: la que se elige al pulsar el género
 
-inline constexpr std::array<Genre, 9> genres {{
+inline constexpr std::array<Genre, 14> genres {{
     {"TRAP",140,0.00,6}, {"DETROIT",100,0.12,2}, {"AFROBEAT",105,0.10,1},
     {"REGGAETÓN",94,0.00,1}, {"DANCEHALL",100,0.05,1}, {"SALSA",180,0.00,2},
-    {"SALSA BRAVA",195,0.00,2}, {"SALSA ROMÁNTICA",170,0.00,1}, {"BOOM BAP",92,0.25,1} }};
+    {"SALSA BRAVA",195,0.00,2}, {"SALSA ROMÁNTICA",170,0.00,1}, {"BOOM BAP",92,0.25,1},
+    {"POP",110,0.00,0}, {"R&B",80,0.15,5}, {"EDM",128,0.00,1}, {"HOUSE",124,0.10,5}, {"TECHNO",132,0.00,6} }};
 
 struct Scale { const char* name; std::array<int,7> steps; int size; };
 

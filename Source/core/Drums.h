@@ -10,7 +10,7 @@ inline const char* drumNames[drumCount] {"Kick","Snare","Clap","Hi-hat","Open ha
 #define CLAVE23 "....x...x.......x.....x.....x..."
 #define CLAVE32 "x.....x.....x.......x...x......."
 // orden: kick, snare, clap, hat, open, perc, conga, bongó, campana, timbal, clave
-inline const char* drumPatterns[9][drumCount] {
+inline const char* drumPatterns[14][drumCount] {
  {"x......x..x.....","","........x.......","x.x.x.x.x.x.x.x.","..............x.","","","","","",""},
  {"x..x......x..x..","","....x.......x...","x.xxx.x.x.xxx.x.","..x.......x.....",".......x.......x","","","","",""},
  {"x..x..x...x.x...","","............x...","x.xxx.xxx.xxx.xx","......x.......x.","..x..x....x..x..","....x..x....x.xx","","x..x..x...x.x...","",""},
@@ -19,7 +19,12 @@ inline const char* drumPatterns[9][drumCount] {
  {"","","","","","","....x.......x.x.","x.x.x.x.x.x.x.x.","x...x...x...x...","x...x.x...x.x.x.",CLAVE23},
  {"x.......x.......","","","","","","..x.x..x..x.x.xx","x.x.x.xxx.x.x.x.","x...x.x.x...x.x.","x.x.xx.x.xx.x.xx",CLAVE32},
  {"","","","","","","....x.......x.x.","x...x...x...x...","x.......x.......","",CLAVE23},
- {"x......x.xx.....","....x.......x...","","x.x.x.x.x.x.x.x.","..............x.","","","","","",""}};
+ {"x......x.xx.....","....x.......x...","","x.x.x.x.x.x.x.x.","..............x.","","","","","",""},
+ {"x.......x.x.....","","....x.......x...","x.x.x.x.x.x.x.x.","..............x.","","","","","",""},
+ {"x......x..x.....","....x.......x...","","x.x.x.xxx.x.x.x.","......x.........","","","","","",""},
+ {"x...x...x...x...","","....x.......x...","x.x.x.x.x.x.x.x.","..x...x...x...x.","","","","","",""},
+ {"x...x...x...x...","","....x.......x...","x.x.x.x.x.x.x.x.","..x...x...x...x.",".......x.......x","","","","",""},
+ {"x...x...x...x...","","....x.......x...","xx.xxx.xxx.xxx.x","..x...x...x...x.","...x......x..x..","","","","",""}};
 
 // only < 0: todos los instrumentos; si no, solo ese.
 inline Notes makeDrums(const GenSet& s, unsigned seed, int only = -1)

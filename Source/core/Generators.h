@@ -18,19 +18,24 @@ struct GenSet {
     int arpMode = 0, arpRate = 2, arpOct = 1, swing = 0, gate = 2, prob = 3, steps = 16;
     std::vector<int> progression; // grados 0..6; vacío = la del género
 };
-inline constexpr int progressions[9][4] {{0,5,1,6},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
-                                         {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,3,5,4}};
+inline constexpr int progressions[14][4] {{0,5,1,6},{0,1,0,4},{0,3,5,4},{0,5,2,6},{0,6,0,4},
+                                         {0,3,4,0},{0,3,4,3},{0,5,1,4},{0,3,5,4},{0,4,5,3},{0,3,6,2},{5,3,0,4},{0,6,3,4},{0,0,5,6}};
 // 8 progresiones por ánimo (grados de la escala)
-inline constexpr int moodProgressions[3][8][4] {
- {{0,4,5,3},{0,3,4,3},{0,5,3,4},{3,4,0,5},{0,2,3,4},{1,4,0,3},{0,3,0,4},{5,3,0,4}},
- {{0,5,2,6},{0,3,5,4},{0,6,5,6},{5,6,0,4},{0,2,6,3},{0,3,0,4},{0,5,3,4},{3,4,0,6}},
- {{0,1,0,6},{0,5,1,6},{0,1,2,1},{0,6,1,2},{0,3,1,6},{0,5,6,1},{0,1,6,5},{0,3,5,1}} };
-inline const char* melodyRhythm[9] {
+inline constexpr int moodProgressions[3][16][4] {
+ {{0,4,5,3},{0,3,4,3},{0,5,3,4},{3,4,0,5},{0,2,3,4},{1,4,0,3},{0,3,0,4},{5,3,0,4},
+  {0,5,1,4},{0,2,5,4},{3,0,4,5},{0,4,3,4},{1,4,2,5},{0,3,1,4},{5,4,3,4},{0,1,3,4}},
+ {{0,5,2,6},{0,3,5,4},{0,6,5,6},{5,6,0,4},{0,2,6,3},{0,3,0,4},{0,5,3,4},{3,4,0,6},
+  {0,2,3,4},{0,5,6,4},{3,6,2,5},{0,4,5,3},{5,4,0,2},{0,6,3,4},{2,6,0,3},{0,3,4,5}},
+ {{0,1,0,6},{0,5,1,6},{0,1,2,1},{0,6,1,2},{0,3,1,6},{0,5,6,1},{0,1,6,5},{0,3,5,1},
+  {0,1,3,1},{0,6,5,1},{0,5,3,1},{0,2,1,6},{0,3,6,1},{0,1,5,3},{0,6,2,1},{0,5,0,1}} };
+inline const char* melodyRhythm[14] {
     "x.....x...x.x...", "x..x..x...x..x..", "x..x..x.x.x..x..", "x..x..x.x..x..x.",
-    "x.x...x..x..x...", "x.x..x.x.x.x.x.x", "xx.x.x.xx.x.x.x.", "x...x.x.....x...", "x...x.x...x....." };
-inline const char* bassRhythm[9] {
+    "x.x...x..x..x...", "x.x..x.x.x.x.x.x", "xx.x.x.xx.x.x.x.", "x...x.x.....x...", "x...x.x...x.....",
+    "x.x.x..x..x.x...", "x..x..x.....x.x.", "x..x..x..x..x.x.", "..x..x....x..x..", "x.x..x.x.x..x.x." };
+inline const char* bassRhythm[14] {
     "x......x..x.....", "x..x....x.x..x..", "x.....x.x..x....", "x..x..x.x..x..x.",
-    "x.....x.....x...", "......x.....x...", "...x..x.....x.x.", "......x.....x...", "x......x.x...x.." };
+    "x.....x.....x...", "......x.....x...", "...x..x.....x.x.", "......x.....x...", "x......x.x...x..",
+    "x...x...x.x.x...", "x.....x...x.....", "..x...x...x...x.", "..x...x...x..x..", "..xx..xx..xx..xx" };
 
 inline const Scale& harmony(const GenSet& s) { return scales[s.scale == 4 ? 1u : (std::size_t) s.scale]; }
 inline int degreeAt(const GenSet& s, int step)
@@ -40,7 +45,7 @@ inline int degreeAt(const GenSet& s, int step)
     if (! s.progression.empty()) return s.progression[(std::size_t) i];
     if (s.mood == 0 && s.prog == 0) return progressions[s.genre][i];
     const int mood = s.mood > 0 ? s.mood - 1 : s.scale == 0 ? 0 : s.scale == 6 ? 2 : 1;
-    return moodProgressions[mood][s.prog % 8][i];
+    return moodProgressions[mood][s.prog % 16][i];
 }
 inline std::vector<int> chordAt(const GenSet& s, int step, int octave)
 {
@@ -73,7 +78,10 @@ inline Notes makeChords(const GenSet& s, unsigned, int track)
         // elige la inversión que menos se mueve; el ánimo fija el registro
         const bool bright = s.mood == 1 || (s.mood == 0 && s.scale == 0);
         const double centre = (bright ? 62.0 : s.mood == 3 || s.scale == 6 ? 53.0 : 57.0) + 12 * s.octave;
-        auto c = chordAt(s, step, 3), best = c;
+        GenSet colour = s;
+        if (s.variant % 4 == 1) colour.complexity = std::max(2, s.complexity); // séptimas
+        if (s.variant % 4 == 2) colour.complexity = 3;                         // novenas
+        auto c = chordAt(colour, step, 3), best = c;
         double cost = 1e9;
         for (int inv = -4; inv <= 4; ++inv)
         {
@@ -87,7 +95,9 @@ inline Notes makeChords(const GenSet& s, unsigned, int track)
             for (std::size_t i = 0; i < t.size() && i < previous.size(); ++i) now += std::abs(t[i] - previous[i]);
             if (now < cost) { cost = now; best = t; }
         }
+        if (s.genre >= 5 && s.genre <= 7) best = c; // salsa: posición original
         previous = best;
+        if (s.variant % 4 == 3 && best.size() > 2) best[1] += 12; // abierto
         for (int p : best) put(v, s, step, next - step, p, 85, track);
     }
     return v;
@@ -99,8 +109,12 @@ inline Notes makePad(const GenSet& s, unsigned, int track)
     {
         for (next = step + 1; next < 64 && degreeAt(s, next) == degreeAt(s, step);) ++next;
         const auto c = chordAt(s, step, 4);
-        put(v, s, step, next - step, c.front(), 66, track);
-        put(v, s, step, next - step, c.back(), 66, track);
+        const int shape = s.variant % 4;
+        std::vector<int> notes { c.front(), c.back() };
+        if (shape == 1) notes = { c[1], c.back() };
+        if (shape == 2) notes = { c.front(), c[1] + 12 };
+        if (shape == 3) notes = c;
+        for (int p : notes) put(v, s, step, next - step, p, 66, track);
     }
     return v;
 }

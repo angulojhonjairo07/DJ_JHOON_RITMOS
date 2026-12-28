@@ -33,7 +33,7 @@ public:
         }
         combo(65, {"Activado","Desactivado"}, 180, 336, 240);
         settings.addAndMakeVisible(combos.getLast());
-        auto* dialogue = titlesShown.add(new juce::Label({}, tx("Diálogo entre pistas")));
+        auto* dialogue = titlesShown.add(new juce::Label({}, tx("Pregunta y respuesta")));
         dialogue->setBounds(8, 336, 170, 25);
         settings.addAndMakeVisible(dialogue);
         button("MIS SONIDOS", 696, 6, 160, [this] { if (onSounds) onSounds(); });
@@ -67,7 +67,11 @@ public:
         for (int row = 0; row < 6; ++row)
         {
             g.setColour(juce::Colour(0xffd4d7dc));
-            g.drawText(tx(names[row]), 6, rowY(row), 88, 28, juce::Justification::centredLeft);
+            g.setColour(juce::Colour(0xffff1f2d));
+            g.fillRoundedRectangle(4.0f, (float) rowY(row) + 4, 18.0f, 20.0f, 4.0f);
+            g.setColour(juce::Colours::white);
+            g.drawText(juce::String(row + 1), 4, rowY(row) + 4, 18, 20, juce::Justification::centred);
+            g.drawText(tx(names[row]), 26, rowY(row), 68, 28, juce::Justification::centredLeft);
             paintPreview(g, row);
         }
         g.setColour(juce::Colour(0xffd4d7dc));

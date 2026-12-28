@@ -31,6 +31,7 @@ private:
     PresetPanel presets;
     juce::TextButton openPresets { "PRESETS Y PROYECTOS" };
     SamplePanel sounds;
+    juce::MidiKeyboardComponent piano;
     juce::TextEditor progression;
     void show(juce::Component&);
     juce::Slider volume { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox };

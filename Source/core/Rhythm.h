@@ -3,22 +3,22 @@
 #include "Drums.h"
 namespace ritmos {
 // 0 1 2 = nota del acorde, O = fundamental en octavas, C = acorde corto
-inline const std::vector<const char*> rhythmPatterns[9] {
+inline const std::vector<const char*> rhythmPatterns[14] {
     { "0...1...2...1...", "0.....0.1...2...", "0.0...1...2.....", "0...1...2.1.0..." },
     { "0.2.1..0.2.1..2.", "0..0.2..1..0.2..", "0.1.0..2.0.1..0.", "C..0..C...0.C..." },
     { "0..2..1.0.2..1.2", "0.1..2.0..1.2...", "..0.1.2...0.2.1.", "0..0.1..2..1.0.." },
     { "...C..C....C..C.", "C..C..C.C..C..C.", "0..1..2.0..1..2.", "..C...C.0.1...C." },
     { "0.C...C.1.C...C.", "..C...C...C...C.", "O..C..C.O..C..C.", "..CC..C...CC..C.",
       "0..1..C.0..2..C.", "C..C..0.1.C..C.2", "0.1.2.C...C.2.1." },
-    { "O...1.2...O...1...2...O...1...2.", "O.2.1...2.O...1.2...O.1...2.O...",
-      "1...O.2...1...O.2.1...O...2.1...", "O...C...2.1...O...C.....1.2.O...",
-      "C.....O.2...1...C...2...O.1...2.", "O.1.2.1.O...2...O.2.1.2.O...1..." },
-    { "O.1.2.O...1.2.O...2.1.O...2.1.2.", "O...2.1.O.2...1.2.O.1...O.2.1.2.",
-      "C...O.1.2...C...O.2.1...C.O.1.2.", "O.2.1.2.O.2.1.2.1.O.2.O.1.O.2.1.",
-      "1.2.O...C...1.2.O...C...1.O.2.1." },
-    { "0...1...2...1.O...2...1...0...1.", "O.......1...2...O.......2...1...",
-      "C.....0.1...2...C.....2.1...0...", "0.1.2...1...0...0.2.1...2...1..." },
-    { "C.....C...C.....", "0...1.0...2.1...", "C..C......C.0.1.", "0.2...1...0.2..." } };
+    { "O...1.2...O...1...2...O...1...2." },
+    { "O.1.2.O...1.2.O...2.1.O...2.1.2." },
+    { "0...1...2...1.O...2...1...0...1." },
+    { "C.....C...C.....", "0...1.0...2.1...", "C..C......C.0.1.", "0.2...1...0.2..." },
+    { "C...C..0.1..C...", "0.1.2.1.0.1.2...", "C..C..C.C..C..C." },
+    { "C.....0.1...C...", "..C..C....C.0.1.", "0...1.2...C....." },
+    { "C..C..C..C..C.C.", "O.O.O.O.O.O.O.O.", "0.1.2.0.1.2.0.1." },
+    { "..C...C...C...C.", "..C..C....C..C..", "0..1..2.C.C..0.." },
+    { "O.0.O.1.O.0.O.2.", "..0..0..0..0..1.", "0.0.1.0.0.2.0.1." } };
 inline Notes makeRhythm(const GenSet& s, unsigned seed, int track)
 {
     std::mt19937 r(seed);
@@ -26,7 +26,7 @@ inline Notes makeRhythm(const GenSet& s, unsigned seed, int track)
     const auto& set = rhythmPatterns[s.genre];
     const std::size_t count = set.size(), main = (std::size_t) s.variant % count;
     // La tercera frase responde con un segundo patrón para que no sea un solo ritmo.
-    const char* second = set[(main + 1 + r() % (count - 1)) % count];
+    const char* second = count > 1 ? set[(main + 1 + r() % (count - 1)) % count] : set[main];
     const bool salsa = s.genre >= 5 && s.genre <= 7;
     const int shift = (int) (r() % 3); // cambia la inversión del motivo
     for (int i = 0; i < 64; ++i)

@@ -10,7 +10,7 @@ int main()
     CHECK(noteInScale(0, scales[0], 7, 4) == 72);
     CHECK(noteInScale(0, scales[0], -1, 4) == 59);
     CHECK(noteInScale(9, scales[4], 5, 3) == 69);
-    CHECK(genres.size() == 9);
+    CHECK(genres.size() == 14);
     std::puts("OK: motor musical");
 }
 
@@ -31,7 +31,7 @@ static const bool notesTested = [] {
 #include "../Source/core/Generators.h"
 static const bool generatorsTested = [] {
     using namespace ritmos;
-    for (int g = 0; g < 9; ++g)
+    for (int g = 0; g < 14; ++g)
         for (int sc = 0; sc < 7; ++sc)
             for (unsigned seed = 1; seed < 20; ++seed)
             {
@@ -58,7 +58,7 @@ static const bool generatorsTested = [] {
 #include "../Source/core/Drums.h"
 static const bool drumsTested = [] {
     using namespace ritmos;
-    for (int g = 0; g < 9; ++g)
+    for (int g = 0; g < 14; ++g)
     {
         GenSet s; s.genre = g;
         if (makeDrums(s, 1).empty()) std::abort();
@@ -76,7 +76,7 @@ static const bool drumsTested = [] {
 #include "../Source/core/Rhythm.h"
 static const bool rhythmTested = [] {
     using namespace ritmos;
-    for (int g = 0; g < 9; ++g)
+    for (int g = 0; g < 14; ++g)
     {
         GenSet s; s.genre = g;
         for (std::size_t i = 0; i < rhythmPatterns[g].size(); ++i)
@@ -97,7 +97,7 @@ static const bool stressTested = [] {
     for (int i = 0; i < 20000; ++i)
     {
         GenSet s;
-        s.genre = (int) (r() % 9); s.scale = (int) (r() % 7); s.root = (int) (r() % 12);
+        s.genre = (int) (r() % 14); s.scale = (int) (r() % 7); s.root = (int) (r() % 12);
         s.octave = (int) (r() % 5) - 2; s.role = (int) (r() % 9); s.complexity = (int) (r() % 4);
         s.variation = (int) (r() % 3); s.inversion = (int) (r() % 3); s.chords = 1 + (int) (r() % 4);
         s.restrictScale = r() % 2; s.arpMode = (int) (r() % 4); s.arpRate = (int) (r() % 4);
@@ -117,15 +117,14 @@ static const bool stressTested = [] {
 #include "../Source/core/Arrange.h"
 static const bool arrangeTested = [] {
     using namespace ritmos;
-    for (int g = 0; g < 9; ++g)
-        for (int idea = 0; idea < 3; ++idea)
-        {
-            GenSet s; s.genre = g;
-            auto mel = makeMelody(s, 5, 0), chords = makeChords(s, 1, 7);
-            const auto before = mel.size();
-            arrange(mel, g, idea, 0);
-            if (mel.empty() || mel.size() >= before || chords.empty()) { std::printf("dialogo %d %d\n", g, idea); std::abort(); }
-        }
-    std::puts("OK: dialogo");
+    for (int g = 0; g < 14; ++g)
+    {
+        GenSet s; s.genre = g;
+        auto mel = makeMelody(s, 5, 0), other = makeRhythm(s, 1, 1);
+        const auto size = other.size();
+        arrange(mel, s, 0); arrange(other, s, 1);
+        if (mel.empty() || other.size() != size) { std::printf("respuesta %d\n", g); std::abort(); }
+    }
+    std::puts("OK: pregunta y respuesta");
     return true;
 }();

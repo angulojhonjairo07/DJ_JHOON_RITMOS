@@ -5,8 +5,13 @@ const juce::Colour black {0xff0a0a0c}, panel {0xff151519}, red {0xffff1f2d},
                    darkRed {0xff6e0b12}, silver {0xffd4d7dc};
 }
 
-MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p), presets(p), sounds(p)
+MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(p), midiPanel(p), presets(p), sounds(p), piano(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
+    addAndMakeVisible(piano);
+    piano.setBounds(170, 752, 860, 62);
+    piano.setAvailableRange(36, 96);
+    piano.setKeyWidth(860.0f / 36.0f);
+    piano.setScrollButtonsVisible(false);
     for (juce::Component* view : { (juce::Component*) &generators, (juce::Component*) &roll,
                                    (juce::Component*) &drums, (juce::Component*) &midiPanel, (juce::Component*) &presets, (juce::Component*) &sounds })
     {
@@ -32,8 +37,8 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
     openMidi.onClick = [this] { show(midiPanel.isVisible() ? (juce::Component&) generators : midiPanel); };
     for (int i = 0; i < (int) ritmos::genres.size(); ++i)
     {
-        auto* b = genreButtons.add(new juce::TextButton(tx(ritmos::genres[(size_t) i].name) + "\n" + juce::String(ritmos::genres[(size_t) i].bpm) + " BPM"));
-        b->setBounds(20 + i * 130, 125, 122, 46);
+        auto* b = genreButtons.add(new juce::TextButton(tx(ritmos::genres[(size_t) i].name) + "  " + juce::String(ritmos::genres[(size_t) i].bpm) + " BPM"));
+        b->setBounds(20 + (i % 7) * 166, 123 + (i / 7) * 28, 160, 27);
         b->onClick = [this, i]
         {
             genreA->setValueAsCompleteGesture((float) i);
@@ -70,7 +75,7 @@ MainView::MainView(RitmosProcessor& p) : proc(p), roll(p), generators(p), drums(
     addAndMakeVisible(volume);
     volume.setBounds(60, 605, 100, 100);
     volumeA = std::make_unique<APVTS::SliderAttachment>(proc.params, "vol", volume);
-    setSize(1200, 750);
+    setSize(1200, 820);
     startTimerHz(20);
 }
 
@@ -159,6 +164,8 @@ void MainView::paint(juce::Graphics& g)
     text(tx("MELODÍAS • ARPEGIOS • ACORDES • BAJO • RITMOS"), 300, 80, 600, 18, 14, silver);
     text("CREA. COMBINA. PRODUCE.", 300, 99, 600, 20, 16, red);
     text(tx("Trap • Detroit • Afrobeat • Reggaetón • Dancehall • Salsa"), 0, 732, 1200, 17, 13, silver);
+    neon("BARRIO MUSIC", 8, 760, 156, 44, 19);
+    neon("Dj Jhoon", 1036, 760, 156, 44, 30);
     auto box = [&](juce::Rectangle<int> r, const juce::String& title, const char* phase)
     {
         g.setColour(panel);  g.fillRoundedRectangle(r.toFloat(), 8);
@@ -185,9 +192,9 @@ RitmosEditor::RitmosEditor(RitmosProcessor& p) : AudioProcessorEditor(p), view(p
     setLookAndFeel(&look);
     addAndMakeVisible(view);
     setResizable(true, true);
-    setResizeLimits(840, 525, 1920, 1200);
-    getConstrainer()->setFixedAspectRatio(1.6);
-    setSize(1200, 750);
+    setResizeLimits(720, 492, 1800, 1230);
+    getConstrainer()->setFixedAspectRatio(1200.0 / 820.0);
+    setSize(1100, 752);
 }
 
 void RitmosEditor::resized()
